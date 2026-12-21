@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>AOEM — Test Isometrico</title>
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; background: #14181f; color: #eef2f7; font-family: system-ui, sans-serif; overflow: hidden; touch-action: none; }
+    #hud { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; gap: 8px; flex-wrap: wrap; z-index: 10; }
+    button { background: #263042; color: #fff; border: 1px solid #485875; border-radius: 8px; padding: 8px 12px; font-size: 14px; }
+    button.active { background: #3b6ea5; border-color: #8ab8e6; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <button id="mode-wall" class="active">Muro</button>
+    <button id="mode-gate">Porta (Upgrade)</button>
+    <button id="mode-clear">Abbatti</button>
+    <button id="reset-grid">Reset</button>
+  </div>
+  <canvas id="game"></canvas>
+
+  <script>
+    const GRID_SIZE = 14;
+    const TILE_W = 64;
+    const TILE_H = 32;
+
+    const SPRITE_MANIFEST = {
+      wall_wood_ne_sw: 'assets/sprites/wall_wood_ne_sw.png',
+      wall_wood_nw_se: 'assets/sprites/wall_wood_nw_se.png',
+      wall_wood_corner: 'assets/sprites/wall_wood_corner.png',
+      gate_wood: 'assets/sprites/gate_wood.png'
+    };
+
+    const AUTO_TILE_MAP = {
+      0: 'wall_wood_ne_sw',
+      1: 'wall_wood_nw_se',
+      2: 'wall_wood_ne_sw',
+      3: 'wall_wood_corner',
+      4: 'wall_wood_nw_se',
+      5: 'wall_wood_nw_se',
+      6: 'wall_wood_corner',
+      7: 'wall_wood_corner',
+      8: 'wall_wood_ne_sw',
+      9: 'wall_wood_corner',
+      10: 'wall_wood_ne_sw',
+      11: 'wall_wood_corner',
+      12: 'wall_wood_corner',
+      13: 'wall_wood_corner',
+      14: 'wall_wood_corner',
+      15: 'wall_wood_corner'
+    };
+
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    let sprites = {};
+    let mode = 'wall';
+    let dragStart = null;
+    let dragCurrent = null;
+
+    const grid = Array.from({ length: GRID_SIZE }, () =>
+      Array.from({ length: GRID_SIZE }, () => null)
+    );
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function getOrigin() {
+      return { x: window.innerWidth * 0.5, y: 120 };
+    }
+
+    function gridToScreen(gx, gy) {
+      const o = getOrigin();
+      return {
+        x: o.x + (gx - gy) * (TILE_W * 0.5),
+        y: o.y + (gx + gy) * (TILE_H * 0.5)
+      };
+    }
+
+    function screenToGrid(sx, sy) {
+      const o = getOrigin();
+      const dx = sx - o.x;
+      const dy = sy - o.y;
+      const gx = Math.floor((dx / (TILE_W * 0.5) + dy / (TILE_H * 0.5)) * 0.5);
+      const gy = Math.floor((dy / (TILE_H * 0.5) - dx / (TILE_W * 0.5)) * 0.5);
+      if (gx < 0 || gy < 0 || gx >= GRID_SIZE || gy >= GRID_SIZE) return null;
+      return { x: gx, y: gy };
+    }
+
+    function isWallLike(x, y) {
+      const cell = grid[y]?.[x];
+      return Boolean(cell && (cell.type === 'wall' || cell.type === 'gate'));
+    }
+
+    function getMask(x, y) {
+      const n = isWallLike(x, y - 1) ? 1 : 0;
+      const e = isWallLike(x + 1, y) ? 2 : 0;
+      const s = isWallLike(x, y + 1) ? 4 : 0;
+      const w = isWallLike(x - 1, y) ? 8 : 0;
+      return n | e | s | w;
+    }
+
+    function resolveGateAxis(x, y, existing) {
+      if (existing?.axis) return existing.axis;
+      const hasEW = isWallLike(x - 1, y) || isWallLike(x + 1, y);
+      const hasNS = isWallLike(x, y - 1) || isWallLike(x, y + 1);
+      if (hasEW && !hasNS) return 'NE-SW';
+      if (hasNS && !hasEW) return 'NW-SE';
+      return 'NE-SW';
+    }
+
+    function buildLineTiles(a, b) {
+      const points = [];
+      let x = a.x;
+      let y = a.y;
+      while (x !== b.x) {
+        points.push({ x, y, axis: 'NE-SW' });
+        x += Math.sign(b.x - x);
+      }
+      while (y !== b.y) {
+        points.push({ x, y, axis: 'NW-SE' });
+        y += Math.sign(b.y - y);
+      }
+      points.push({ x: b.x, y: b.y, axis: x !== a.x ? 'NE-SW' : 'NW-SE' });
+      return points;
+    }
+
+    function applyAction(cell, axisHint) {
+      if (!cell) return;
+      const current = grid[cell.y][cell.x];
+      if (mode === 'wall') {
+        grid[cell.y][cell.x] = { type: 'wall', axis: axisHint || current?.axis || 'NE-SW' };
+      } else if (mode === 'gate') {
+        if (current?.type === 'wall' || current?.type === 'gate') {
+          grid[cell.y][cell.x] = {
+            type: 'gate',
+            axis: resolveGateAxis(cell.x, cell.y, current),
+            open: false
+          };
+        }
+      } else if (mode === 'clear') {
+        grid[cell.y][cell.x] = null;
+      }
+    }
+
+    async function loadSprites(manifest) {
+      const out = {};
+      await Promise.all(Object.entries(manifest).map(([key, src]) => new Promise((resolve) => {
+        const img = new Image();
+        img.decoding = 'async';
+        img.onload = () => { out[key] = img; resolve(); };
+        img.onerror = () => resolve();
+        img.src = `${src}?v=1`;
+      })));
+      return out;
+    }
+
+    function drawDiamond(x, y, fill, stroke) {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + TILE_W * 0.5, y + TILE_H * 0.5);
+      ctx.lineTo(x, y + TILE_H);
+      ctx.lineTo(x - TILE_W * 0.5, y + TILE_H * 0.5);
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+    }
+
+    function drawTileObject(gx, gy, cell, isGhost = false) {
+      const pos = gridToScreen(gx, gy);
+      const footX = pos.x;
+      const footY = pos.y + TILE_H;
+      const mask = getMask(gx, gy);
+      const spriteKey = cell.type === 'gate' ? 'gate_wood' : AUTO_TILE_MAP[mask];
+      const img = sprites[spriteKey];
+
+      ctx.save();
+      if (isGhost) ctx.globalAlpha = 0.55;
+
+      if (img) {
+        const scale = TILE_W / img.width;
+        const w = img.width * scale;
+        const h = img.height * scale;
+        ctx.drawImage(img, footX - w * 0.5, footY - h, w, h);
+      } else {
+        const height = cell.type === 'gate' ? 28 : 22;
+        ctx.fillStyle = cell.type === 'gate' ? '#c89b54' : '#8b633b';
+        ctx.fillRect(footX - 12, footY - height, 24, height);
+        ctx.strokeStyle = '#3b2816';
+        ctx.strokeRect(footX - 12, footY - height, 24, height);
+      }
+      ctx.restore();
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      for (let y = 0; y < GRID_SIZE; y++) {
+        for (let x = 0; x < GRID_SIZE; x++) {
+          const p = gridToScreen(x, y);
+          drawDiamond(p.x, p.y, '#202b38', '#334457');
+        }
+      }
+
+      const drawables = [];
+      for (let y = 0; y < GRID_SIZE; y++) {
+        for (let x = 0; x < GRID_SIZE; x++) {
+          if (grid[y][x]) drawables.push({ x, y, cell: grid[y][x], ghost: false });
+        }
+      }
+
+      if (dragStart && dragCurrent && mode === 'wall') {
+        for (const pt of buildLineTiles(dragStart, dragCurrent)) {
+          drawables.push({ x: pt.x, y: pt.y, cell: { type: 'wall', axis: pt.axis }, ghost: true });
+        }
+      }
+
+      drawables.sort((a, b) => (a.x + a.y) - (b.x + b.y));
+      for (const item of drawables) drawTileObject(item.x, item.y, item.cell, item.ghost);
+
+      requestAnimationFrame(render);
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.target !== canvas) return;
+      const cell = screenToGrid(e.clientX, e.clientY);
+      if (!cell) return;
+      dragStart = cell;
+      dragCurrent = cell;
+      if (mode !== 'wall') applyAction(cell);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragStart) return;
+      const cell = screenToGrid(e.clientX, e.clientY);
+      if (cell) dragCurrent = cell;
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (dragStart && dragCurrent && mode === 'wall') {
+        for (const pt of buildLineTiles(dragStart, dragCurrent)) {
+          applyAction({ x: pt.x, y: pt.y }, pt.axis);
+        }
+      }
+      dragStart = null;
+      dragCurrent = null;
+    });
+
+    for (const [id, nextMode] of [['mode-wall', 'wall'], ['mode-gate', 'gate'], ['mode-clear', 'clear']]) {
+      document.getElementById(id).addEventListener('click', () => {
+        mode = nextMode;
+        document.querySelectorAll('#hud button[id^="mode-"]').forEach((b) => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+      });
+    }
+
+    document.getElementById('reset-grid').addEventListener('click', () => {
+      for (let y = 0; y < GRID_SIZE; y++) grid[y].fill(null);
+    });
+
+    loadSprites(SPRITE_MANIFEST).then((loaded) => {
+      sprites = loaded;
+      requestAnimationFrame(render);
+    });
+  </script>
+</body>
+</html>
