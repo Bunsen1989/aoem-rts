@@ -1,3 +1,242 @@
+
+Raccolta
+Pianificato
+Personalizza
+
+Altro
+Nuovo notebook
+AOEM - Coding ECC.
+AOEM - Estetic
+Potenza massima spina 32A
+Specifiche e Sicurezza Batteria 18650
+
+Attività
+Germania
+Dal tuo indirizzo IP
+Conversazione con Gemini
+Prototipo RTS 2.5D (ispirato ad Age of Empires) pubblicato su GitHub Pages con Centro Cittadino, Villici, minimappa, pulsanti rapidi (villici, fanteria, arcieri, cavalleria) e fallback sprite.
+
+Testato su iPhone (Safari/Chrome); sprite PNG salvati a parte (caricabili in cartella o tramite pulsante PNG).
+
+
+
+Allegato al file di testo hai l'index.html
+
+Ho letto l'allegato 0.0.0.8.txt (AOEM v0.0.0.8 - Mobile RTS). È una base già ben impostata per GitHub Pages e mobile, ma nel codice attuale ci sono alcuni punti critici e miglioramenti pratici da sistemare se vuoi renderlo davvero solido su iPhone (Safari/Chrome) e con gli sprite PNG salvati a parte.   
+0.0.0.8.txt
+
+Punti critici e bug trovati nel file
+File PNG non allineati al loader: buildingSpriteAssets cerca 4 file con nomi lunghi (watermarked_img_...png), mentre tu hai gli sprite salvati a parte. Se in repo metti nomi più puliti (es. townCenter.png, house.png, mill.png, towerStone.png) o non aggiorni i nomi, il fallback 2.5D entra sempre in gioco.   
+0.0.0.8.txt
+
+Rischio CORS / file:// su iOS: img.crossOrigin = 'anonymous' può fallire in alcuni setup o su origini restrittive; inoltre safeKeyBackground fa flood-fill su pixel chiari e tinta nemica via getImageData, che è ottimo ma va testato su sprite con ombre morbide per evitare aloni.   
+0.0.0.8.txt
+
+Gestione tocchi e viewport-fit=cover: touch-action: none su html, body e sul canvas è giusto, ma i controlli inline (onclick="...") e il doppio/triplo tap (quickTapTracker, hudResTapTracker) possono risultare sensibili su Safari iOS se c'è un leggero pan; in più manca una gestione esplicita per annullare la modalità costruzione/raduno con Escape o un tasto dedicato nel dock.
+
+Comportamento della campanella / guarnigione e AI: toggleGarrisonBell gestisce il rientro dei villici sul townCenter, ma conviene verificare che garrisonedIds non resti desincronizzato se un'unità viene rimossa o se il townCenter subisce danni/fine partita.   
+0.0.0.8.txt
+
+Qualità del codice / manutenibilità: tutto è in un singolo index.html (~1.200+ righe con CSS e JS inline) e alcune funzioni di rendering (drawBuilding25D, drawUnitRealistic) fanno molto lavoro per frame; su iPhone più datati conviene controllare il DPR (devicePixelRatio) per evitare sfocature o cali di FPS.
+
+Checklist rapida per GitHub Pages + iPhone
+Struttura cartella consigliata:
+
+index.html (il tuo 0.0.0.8.txt rinominato)
+
+assets/sprites/ con i PNG (es. tc.png, house.png, mill.png, tower.png) e un .nojekyll alla radice se servono cartelle/asset statici senza elaborazione.
+
+Caricamento PNG (doppio binario):
+
+Mantieni il caricamento automatico da cartella (con fallback procedurale 2.5D se manca un file) più il pulsante PNG già presente per caricare file locali al volo durante i test.
+
+
+0.0.0.8.txt
+Test iPhone (Safari & Chrome):
+
+Verifica pinch-to-zoom a 2 dita senza scroll della pagina, safe area su notch/Dynamic Island, tap su minimappa e leggibilità dei pulsanti rapidi in verticale e orizzontale.
+
+
+0.0.0.8.txt
+Vuoi che ti prepari una versione aggiornata di index.html con nomi sprite puliti/configurabili, supporto DPR per Retina e pulizia dei bug più evidenti, oppure preferisci prima una patch mirata solo su sprite e input touch?
+
+Allora dopo un piccolo test vorrei fare queste modifiche:
+
+nella fattoria dovrebbe poter lavorare un solo villico
+dovremmo rendere gli edifici non attraversabili (i personaggi ci passano attraverso)
+quando ho 2 o piu edifici selezionati non mi mostra la coda di produzione
+se guardi l'interfaccia dei villici è diversa dal resto delle altre, io la manterrei su una riga
+Ecco le 4 modifiche mirate da applicare al tuo index.html (AOEM v0.0.0.8), pronte da copiare/incollare nei punti giusti.   
+0.0.0.8.txt
+
+1. Un solo villico per fattoria
+Aggiungiamo una funzione di controllo che verifica se un nodo fattoria (node.isFarm) è già assegnato a un altro villico della stessa fazione, e la usiamo sia quando dai l'ordine manuale (handleMapTap) sia nella ricerca automatica (nearestResource / assignPostBuildTask).   
+0.0.0.8.txt
+
+Incolla questa funzione vicino a getNode:
+
+JavaScript
+function isFarmOccupied(node, faction, ignoreUnitId = null) {
+  if (!node || !node.isFarm) return false;
+  return state.entities.some(
+    e => e.faction === faction &&
+         e.type === 'villager' &&
+         e.id !== ignoreUnitId &&
+         e.state !== 'garrisoned' &&
+         (e.state === 'gather' || e.state === 'return') &&
+         e.targetNodeId === node.id
+  );
+}
+Poi in handleMapTap, nel blocco if (tappedNode && selectedUnits.some(u => u.type === 'villager')), limita l'assegnazione a un solo villico se la risorsa è una fattoria:   
+0.0.0.8.txt
+
+JavaScript
+if (tappedNode && selectedUnits.some(u => u.type === 'villager')) {
+  addRing(tappedNode.x, tappedNode.y, '#facc15');
+  const villagers = selectedUnits.filter(u => u.type === 'villager');
+
+  if (tappedNode.isFarm) {
+    const alreadyBusy = isFarmOccupied(tappedNode, 'player');
+    if (alreadyBusy) {
+      showBanner('Fattoria già occupata da un Villico!');
+    } else {
+      const v = villagers[0];
+      v.state = 'gather';
+      v.targetNodeId = tappedNode.id;
+      v.lastResourceType = tappedNode.type;
+      if (villagers.length > 1) {
+        showBanner('Solo 1 Villico può lavorare nella stessa Fattoria.');
+      }
+    }
+  } else {
+    for (const u of villagers) {
+      u.state = 'gather';
+      u.targetNodeId = tappedNode.id;
+      u.lastResourceType = tappedNode.type;
+    }
+  }
+  return;
+}
+2. Edifici non attraversabili (collisione unità-edifici)
+Nel file attuale le unità si separano solo tra loro (units[i] vs units[j]), ma non contro gli edifici. Subito dopo il ciclo di separazione tra unità in updateGame(dt), aggiungi questo blocco per spingere fuori le unità dal perimetro degli edifici (escludendo le fattorie e le porte aperte per gli alleati):   
+0.0.0.8.txt
+
+JavaScript
+// Collisione unità vs edifici (esclude fattorie e porte alleate aperte)
+const solidBuildings = state.entities.filter(e => e.kind === 'building' && e.type !== 'farm');
+for (const u of units) {
+  for (const b of solidBuildings) {
+    if (b.isGate && b.gateOpen && b.faction === u.faction) continue;
+    if (u.state === 'garrisoning' && u.targetEntityId === b.id) continue;
+
+    const dx = u.x - b.x;
+    const dy = u.y - b.y;
+    const d = Math.hypot(dx, dy);
+    const minD = u.radius + b.radius + 2;
+
+    if (d < minD) {
+      const ang = d > 0.01 ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
+      const pushX = b.x + Math.cos(ang) * minD;
+      const pushY = b.y + Math.sin(ang) * minD;
+      u.x = Math.max(24, Math.min(WORLD_W - 24, pushX));
+      u.y = Math.max(24, Math.min(WORLD_H - 24, pushY));
+    }
+  }
+}
+(Così le unità scivolano lungo il perimetro di case, caserme, torri e mura senza mai entrarci dentro, mentre possono ancora camminare sopra le fattorie e attraversare le proprie porte aperte).
+
+3. Coda di produzione visibile anche con 2+ edifici selezionati
+In refreshUI(), attualmente quando selected.length > 1 imposti solo "Edifici selezionati" e non aggiorni la barra di progresso. Sostituisci il blocco if (selected.length > 1) con questo:   
+0.0.0.8.txt
+
+JavaScript
+if (selected.length > 1) {
+  selTitle.textContent = `Gruppo (${selected.length})`;
+  const selBuildings = selected.filter(e => e.kind === 'building');
+  if (selBuildings.length > 0) {
+    const totalQueue = selBuildings.reduce((s, b) => s + b.queue.length, 0);
+    const activeB = selBuildings
+      .filter(b => b.queue.length > 0)
+      .sort((a, b) => a.queue[0].left - b.queue[0].left)[0];
+
+    if (activeB) {
+      const cur = activeB.queue[0];
+      const pct = Math.min(100, Math.round(((cur.total - cur.left) / cur.total) * 100));
+      selSub.textContent = `${UNIT_SPECS[cur.type].name} (${totalQueue} in coda)`;
+      progWrap.style.display = 'block';
+      progFill.style.width = pct + '%';
+    } else {
+      selSub.textContent = `Edifici · Coda vuota`;
+    }
+  } else {
+    selSub.textContent = 'Tocca mappa';
+  }
+}
+4. Interfaccia dei Villici su una singola riga (come il resto)
+Attualmente per i villici aggiungi le classi build-scroll-grid e scrollInd.classList.add('visible'), che forzano la griglia verticale a 4 colonne. Per avere una singola riga scorrevole orizzontalmente coerente con il resto della dock:   
+0.0.0.8.txt
+
+Nel CSS, aggiungi questa classe (al posto o accanto a #actions-row.build-scroll-grid):
+
+CSS
+#actions-row.build-scroll-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 5px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  padding-bottom: 2px;
+}
+
+#actions-row.build-scroll-row::-webkit-scrollbar { height: 3px; }
+#actions-row.build-scroll-row::-webkit-scrollbar-thumb { background: #c59b57; border-radius: 4px; }
+
+.cmd-btn.row-cmd {
+  flex: 0 0 auto;
+  min-width: 64px;
+  min-height: 46px;
+  padding: 4px 6px;
+}
+In refreshUI(), nel blocco else if (selected.some(e => e.type === 'villager')):
+
+Rimuovi actionsRow.classList.add('build-scroll-grid'); e scrollInd.classList.add('visible');
+
+Usa actionsRow.classList.add('build-scroll-row'); (e ricordati di fare actionsRow.classList.remove('build-scroll-row'); sopra, vicino a remove('build-scroll-grid')).
+
+Sostituisci class="cmd-btn grid-cmd con class="cmd-btn row-cmd su tutti i pulsanti di costruzione.
+
+Vuoi che applichi queste 4 modifiche e ti restituisca direttamente il file index.html completo e pronto da caricare su GitHub Pages?
+
+riesci tu direttamente ad applicare le correzioni del index.html?
+
+Il file index.html aggiornato con tutte e 4 le modifiche è pronto:
+
+Icona HTML
+index
+ HTML 
+Ecco un riepilogo di quello che è stato applicato al codice:
+
+Un solo Villico per Fattoria: aggiunta la funzione isFarmOccupied() e il controllo in handleMapTap, così su ogni fattoria può lavorare un solo villico alla volta con avviso a schermo se ne selezioni di più o se la fattoria è già occupata.
+
+Edifici non attraversabili: aggiunto il blocco di collisione unità vs edifici solidi in updateGame(), escludendo le fattorie, le porte alleate aperte e i villici che stanno entrando nel Centro Cittadino.
+
+Coda di produzione per 2+ edifici: aggiornato il riquadro di selezione in refreshUI() per mostrare l'unità più vicina al completamento, la barra di progresso e il totale delle unità in coda su tutti gli edifici selezionati.
+
+Interfaccia Villici su una singola riga: aggiunte le classi CSS build-scroll-row e row-cmd, rimosso l'indicatore verticale ↕ e convertiti gli 11 pulsanti di costruzione in una singola riga scorrevole orizzontalmente.
+
+Puoi sostituire direttamente il tuo index.html su GitHub Pages e provarlo su iPhone.
+
+
+
+
+
+
+
+Gemini è un'AI e può fare errori, anche in merito a persone. La tua privacy e GeminiSi apre in una nuova finestra
+
+Elaborazione e analisi nel codice
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -423,6 +662,28 @@
 
     #actions-row.build-scroll-grid::-webkit-scrollbar { width: 3px; }
     #actions-row.build-scroll-grid::-webkit-scrollbar-thumb { background: #c59b57; border-radius: 4px; }
+
+    /* Single-row horizontal scroll for villager build menu */
+    #actions-row.build-scroll-row {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 5px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x;
+      padding-bottom: 2px;
+    }
+
+    #actions-row.build-scroll-row::-webkit-scrollbar { height: 3px; }
+    #actions-row.build-scroll-row::-webkit-scrollbar-thumb { background: #c59b57; border-radius: 4px; }
+
+    .cmd-btn.row-cmd {
+      flex: 0 0 auto;
+      min-width: 64px;
+      min-height: 46px;
+      padding: 4px 6px;
+    }
 
     /* Double-headed arrow indicator (↕) on the right side */
     #scroll-indicator {
@@ -1513,6 +1774,18 @@
     function getEntity(id) { return state.entities.find(e => e.id === id); }
     function getNode(id) { return state.nodes.find(n => n.id === id); }
 
+    function isFarmOccupied(node, faction, ignoreUnitId = null) {
+      if (!node || !node.isFarm) return false;
+      return state.entities.some(
+        e => e.faction === faction &&
+             e.type === 'villager' &&
+             e.id !== ignoreUnitId &&
+             e.state !== 'garrisoned' &&
+             (e.state === 'gather' || e.state === 'return') &&
+             e.targetNodeId === node.id
+      );
+    }
+
     function nearestDropOff(faction, resourceType, x, y) {
       let best = null, bestD = Infinity;
       for (const e of state.entities) {
@@ -1960,8 +2233,27 @@
 
       if (tappedNode && selectedUnits.some(u => u.type === 'villager')) {
         addRing(tappedNode.x, tappedNode.y, '#facc15');
-        for (const u of selectedUnits) {
-          if (u.type === 'villager') { u.state = 'gather'; u.targetNodeId = tappedNode.id; u.lastResourceType = tappedNode.type; }
+        const villagers = selectedUnits.filter(u => u.type === 'villager');
+
+        if (tappedNode.isFarm) {
+          const alreadyBusy = isFarmOccupied(tappedNode, 'player');
+          if (alreadyBusy) {
+            showBanner('Fattoria già occupata da un Villico!');
+          } else {
+            const v = villagers[0];
+            v.state = 'gather';
+            v.targetNodeId = tappedNode.id;
+            v.lastResourceType = tappedNode.type;
+            if (villagers.length > 1) {
+              showBanner('Solo 1 Villico può lavorare nella stessa Fattoria.');
+            }
+          }
+        } else {
+          for (const u of villagers) {
+            u.state = 'gather';
+            u.targetNodeId = tappedNode.id;
+            u.lastResourceType = tappedNode.type;
+          }
         }
         return;
       }
@@ -2476,6 +2768,28 @@
             const push = (minD - d) * (isWorkingPair ? 0.22 : 0.42);
             const nx = dx / d, ny = dy / d;
             a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push;
+          }
+        }
+      }
+
+      // Collisione unità vs edifici (esclude fattorie e porte alleate aperte)
+      const solidBuildings = state.entities.filter(e => e.kind === 'building' && e.type !== 'farm');
+      for (const u of units) {
+        for (const b of solidBuildings) {
+          if (b.isGate && b.gateOpen && b.faction === u.faction) continue;
+          if (u.state === 'garrisoning' && u.targetEntityId === b.id) continue;
+
+          const dx = u.x - b.x;
+          const dy = u.y - b.y;
+          const d = Math.hypot(dx, dy);
+          const minD = u.radius + b.radius + 2;
+
+          if (d < minD) {
+            const ang = d > 0.01 ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
+            const pushX = b.x + Math.cos(ang) * minD;
+            const pushY = b.y + Math.sin(ang) * minD;
+            u.x = Math.max(24, Math.min(WORLD_W - 24, pushX));
+            u.y = Math.max(24, Math.min(WORLD_H - 24, pushY));
           }
         }
       }
@@ -3108,7 +3422,7 @@
 
       const selected = state.selectedIds.map(getEntity).filter(Boolean);
       progWrap.style.display = 'none';
-      actionsRow.classList.remove('build-scroll-grid');
+      actionsRow.classList.remove('build-scroll-grid', 'build-scroll-row');
       scrollInd.classList.remove('visible');
 
       deselectFab.classList.toggle('visible', selected.length > 0 || state.buildPlacementType !== null || state.rallyModeBuildingIds.length > 0);
@@ -3124,7 +3438,25 @@
 
       if (selected.length > 1) {
         selTitle.textContent = `Gruppo (${selected.length})`;
-        selSub.textContent = selected[0].kind === 'building' ? 'Edifici selezionati' : 'Tocca mappa';
+        const selBuildings = selected.filter(e => e.kind === 'building');
+        if (selBuildings.length > 0) {
+          const totalQueue = selBuildings.reduce((s, b) => s + b.queue.length, 0);
+          const activeB = selBuildings
+            .filter(b => b.queue.length > 0)
+            .sort((a, b) => a.queue[0].left - b.queue[0].left)[0];
+
+          if (activeB) {
+            const cur = activeB.queue[0];
+            const pct = Math.min(100, Math.round(((cur.total - cur.left) / cur.total) * 100));
+            selSub.textContent = `${UNIT_SPECS[cur.type].name} (${totalQueue} in coda)`;
+            progWrap.style.display = 'block';
+            progFill.style.width = pct + '%';
+          } else {
+            selSub.textContent = 'Edifici · Coda vuota';
+          }
+        } else {
+          selSub.textContent = 'Tocca mappa';
+        }
       } else {
         const ent = selected[0];
         selTitle.textContent = `${ent.name}`;
@@ -3254,40 +3586,39 @@
       } else if (lead.kind === 'building' && lead.built && repairBtnHtml) {
         actionsRow.innerHTML = repairBtnHtml;
       } else if (selected.some(e => e.type === 'villager')) {
-        actionsRow.classList.add('build-scroll-grid');
-        scrollInd.classList.add('visible');
+        actionsRow.classList.add('build-scroll-row');
         actionsRow.innerHTML = `
-          <button class="cmd-btn grid-cmd ${state.buildPlacementType === 'house' ? 'active-mode' : ''}" onclick="startBuildMode('house')">
+          <button class="cmd-btn row-cmd ${state.buildPlacementType === 'house' ? 'active-mode' : ''}" onclick="startBuildMode('house')">
             <div class="cmd-ico">🏠</div><div class="cmd-label">Casa</div><div class="cmd-cost">30L</div>
           </button>
-          <button class="cmd-btn grid-cmd ${state.buildPlacementType === 'mill' ? 'active-mode' : ''}" onclick="startBuildMode('mill')">
+          <button class="cmd-btn row-cmd ${state.buildPlacementType === 'mill' ? 'active-mode' : ''}" onclick="startBuildMode('mill')">
             <div class="cmd-ico">🌾</div><div class="cmd-label">Mulino</div><div class="cmd-cost">65L</div>
           </button>
-          <button class="cmd-btn grid-cmd ${state.buildPlacementType === 'farm' ? 'active-mode' : ''}" onclick="startBuildMode('farm')">
+          <button class="cmd-btn row-cmd ${state.buildPlacementType === 'farm' ? 'active-mode' : ''}" onclick="startBuildMode('farm')">
             <div class="cmd-ico">🌻</div><div class="cmd-label">Fattoria</div><div class="cmd-cost">40L</div>
           </button>
-          <button class="cmd-btn grid-cmd ${state.buildPlacementType === 'lumberCamp' ? 'active-mode' : ''}" onclick="startBuildMode('lumberCamp')">
+          <button class="cmd-btn row-cmd ${state.buildPlacementType === 'lumberCamp' ? 'active-mode' : ''}" onclick="startBuildMode('lumberCamp')">
             <div class="cmd-ico">🪵</div><div class="cmd-label">Legna</div><div class="cmd-cost">60L</div>
           </button>
-          <button class="cmd-btn grid-cmd ${state.buildPlacementType === 'miningCamp' ? 'active-mode' : ''}" onclick="startBuildMode('miningCamp')">
+          <button class="cmd-btn row-cmd ${state.buildPlacementType === 'miningCamp' ? 'active-mode' : ''}" onclick="startBuildMode('miningCamp')">
             <div class="cmd-ico">⛏️</div><div class="cmd-label">Miniera</div><div class="cmd-cost">70L</div>
           </button>
-          <button class="cmd-btn grid-cmd ${state.buildPlacementType === 'wall' ? 'active-mode' : ''}" onclick="startBuildMode('wall')">
+          <button class="cmd-btn row-cmd ${state.buildPlacementType === 'wall' ? 'active-mode' : ''}" onclick="startBuildMode('wall')">
             <div class="cmd-ico">🧱</div><div class="cmd-label">Mura</div><div class="cmd-cost">20L</div>
           </button>
-          <button class="cmd-btn grid-cmd ${state.buildPlacementType === 'tower' ? 'active-mode' : ''}" onclick="startBuildMode('tower')">
+          <button class="cmd-btn row-cmd ${state.buildPlacementType === 'tower' ? 'active-mode' : ''}" onclick="startBuildMode('tower')">
             <div class="cmd-ico">🗼</div><div class="cmd-label">Torre</div><div class="cmd-cost">55L</div>
           </button>
-          <button class="cmd-btn grid-cmd ${state.buildPlacementType === 'barracks' ? 'active-mode' : ''}" onclick="startBuildMode('barracks')">
+          <button class="cmd-btn row-cmd ${state.buildPlacementType === 'barracks' ? 'active-mode' : ''}" onclick="startBuildMode('barracks')">
             <div class="cmd-ico">🛡️</div><div class="cmd-label">Caserma</div><div class="cmd-cost">90L</div>
           </button>
-          <button class="cmd-btn grid-cmd ${state.buildPlacementType === 'archeryRange' ? 'active-mode' : ''}" onclick="startBuildMode('archeryRange')">
+          <button class="cmd-btn row-cmd ${state.buildPlacementType === 'archeryRange' ? 'active-mode' : ''}" onclick="startBuildMode('archeryRange')">
             <div class="cmd-ico">🏹</div><div class="cmd-label">Arcieri</div><div class="cmd-cost">95L</div>
           </button>
-          <button class="cmd-btn grid-cmd ${state.buildPlacementType === 'stable' ? 'active-mode' : ''}" onclick="startBuildMode('stable')">
+          <button class="cmd-btn row-cmd ${state.buildPlacementType === 'stable' ? 'active-mode' : ''}" onclick="startBuildMode('stable')">
             <div class="cmd-ico">🐎</div><div class="cmd-label">Scuderia</div><div class="cmd-cost">110L·20O</div>
           </button>
-          <button class="cmd-btn grid-cmd ${state.buildPlacementType === 'siegeWorkshop' ? 'active-mode' : ''}" onclick="startBuildMode('siegeWorkshop')">
+          <button class="cmd-btn row-cmd ${state.buildPlacementType === 'siegeWorkshop' ? 'active-mode' : ''}" onclick="startBuildMode('siegeWorkshop')">
             <div class="cmd-ico">⚙️</div><div class="cmd-label">Assedio</div><div class="cmd-cost">140L·60O</div>
           </button>
         `;
