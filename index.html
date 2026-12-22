@@ -1,274 +1,1065 @@
-<!doctype html>
-<html lang="it">
+<!DOCTYPE html>
+<html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <title>AOEM — Test Isometrico</title>
-  <style>
-    html, body { margin: 0; padding: 0; height: 100%; background: #14181f; color: #eef2f7; font-family: system-ui, sans-serif; overflow: hidden; touch-action: none; }
-    #hud { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; gap: 8px; flex-wrap: wrap; z-index: 10; }
-    button { background: #263042; color: #fff; border: 1px solid #485875; border-radius: 8px; padding: 8px 12px; font-size: 14px; }
-    button.active { background: #3b6ea5; border-color: #8ab8e6; }
-    canvas { display: block; width: 100vw; height: 100vh; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>AOEM 0.0.0.8 — 2.5D Procedural Edition</title>
+<style>
+  :root {
+    --wood-dark: #231811;
+    --wood-mid: #3b281c;
+    --bronze: #b88b4a;
+    --bronze-bright: #e3be7b;
+    --parchment: #efe2c6;
+    --danger: #9e2a22;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #141a12; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--parchment); touch-action: none;
+  }
+  #gameCanvas { display: block; width: 100vw; height: 100vh; }
+
+  .hud-frame {
+    background: linear-gradient(180deg, rgba(66,46,32,0.96) 0%, rgba(31,21,15,0.98) 100%);
+    border: 2px solid var(--bronze);
+    box-shadow: inset 0 1px 0 rgba(255,225,165,0.28), 0 6px 18px rgba(0,0,0,0.55);
+  }
+
+  /* Top bar */
+  #topBar {
+    position: fixed; top: calc(env(safe-area-inset-top) + 6px); left: 8px; right: 8px;
+    height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 8px; gap: 6px; z-index: 20;
+  }
+  .res-group { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .res-pill {
+    display: flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 7px;
+    background: rgba(16,11,8,0.68); border: 1px solid rgba(184,139,74,0.45);
+    font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer;
+  }
+  .res-pill:active { transform: scale(0.96); border-color: var(--bronze-bright); }
+  .top-actions { display: flex; align-items: center; gap: 5px; }
+  .icon-btn {
+    height: 32px; min-width: 32px; padding: 0 8px; border-radius: 7px;
+    border: 1px solid var(--bronze); background: linear-gradient(180deg, #543b28, #2b1d13);
+    color: var(--parchment); font-weight: 700; font-size: 12px; cursor: pointer;
+  }
+  .icon-btn:active { transform: scale(0.95); }
+  .icon-btn.active { background: linear-gradient(180deg, #8c622b, #4f3514); border-color: var(--bronze-bright); }
+
+  /* Bottom HUD */
+  #bottomHud {
+    position: fixed; left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom) + 6px);
+    display: flex; align-items: flex-end; gap: 7px; z-index: 20; pointer-events: none;
+  }
+  #bottomHud > * { pointer-events: auto; }
+
+  #infoPanel {
+    width: 156px; min-height: 112px; border-radius: 10px; padding: 7px;
+    display: flex; flex-direction: column; justify-content: space-between; flex-shrink: 0;
+  }
+  #selTitle { font-size: 12px; font-weight: 800; color: var(--bronze-bright); letter-spacing: 0.2px; }
+  #selSub { font-size: 10px; color: #cbb896; margin-top: 1px; }
+  .hp-bar { height: 6px; background: #1a120d; border-radius: 3px; overflow: hidden; border: 1px solid rgba(184,139,74,0.4); margin: 4px 0; }
+  .hp-fill { height: 100%; background: linear-gradient(90deg, #43a047, #9ccc65); width: 100%; }
+  .action-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .act-btn {
+    padding: 5px 3px; border-radius: 6px; border: 1px solid rgba(227,190,123,0.55);
+    background: linear-gradient(180deg, #4d3523, #271a11); color: var(--parchment);
+    font-size: 10px; font-weight: 700; text-align: center; cursor: pointer;
+  }
+  .act-btn:active { transform: scale(0.95); }
+  .act-btn.on { border-color: #ffd573; box-shadow: 0 0 8px rgba(255,213,115,0.45); }
+
+  #centerDock {
+    flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px;
+  }
+  #quickUnits {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+    padding: 4px; border-radius: 9px;
+  }
+  .q-btn {
+    padding: 5px 2px; border-radius: 6px; border: 1px solid rgba(184,139,74,0.5);
+    background: rgba(24,16,11,0.85); color: var(--parchment); font-size: 10px; font-weight: 700;
+    text-align: center; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .q-btn:active { transform: scale(0.95); border-color: var(--bronze-bright); }
+
+  #buildTrayWrap {
+    position: relative; border-radius: 10px; padding: 6px;
+    max-height: 112px; overflow-y: auto; scrollbar-width: thin;
+  }
+  #scrollHint {
+    position: sticky; top: 0; float: right; font-size: 10px; padding: 1px 5px;
+    border-radius: 5px; background: rgba(0,0,0,0.55); color: var(--bronze-bright);
+    pointer-events: none;
+  }
+  #buildGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 5px; }
+  .b-card {
+    padding: 5px 4px; border-radius: 7px; border: 1px solid rgba(184,139,74,0.5);
+    background: linear-gradient(180deg, rgba(56,39,27,0.92), rgba(29,20,14,0.95));
+    color: var(--parchment); font-size: 10px; font-weight: 700; text-align: center; cursor: pointer;
+  }
+  .b-card:active { transform: scale(0.95); }
+  .b-card.selected { border-color: #ffd573; background: linear-gradient(180deg, #7c5625, #3d2810); }
+  .b-cost { display: block; font-size: 9px; color: #d8c298; font-weight: 600; margin-top: 2px; }
+
+  #rightCluster { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+  #deselectBtn {
+    width: 46px; height: 46px; border-radius: 12px; border: 2px solid #f09a8e;
+    background: linear-gradient(180deg, #c93b30, var(--danger)); color: #fff;
+    font-size: 22px; font-weight: 900; cursor: pointer; box-shadow: 0 5px 14px rgba(0,0,0,0.5);
+  }
+  #deselectBtn:active { transform: scale(0.93); }
+  #minimap { width: 112px; height: 86px; border-radius: 9px; cursor: pointer; }
+
+  #toast {
+    position: fixed; top: calc(env(safe-area-inset-top) + 58px); left: 50%; transform: translateX(-50%);
+    padding: 5px 12px; border-radius: 999px; background: rgba(25,17,12,0.92);
+    border: 1px solid var(--bronze); font-size: 12px; font-weight: 700; z-index: 30;
+    opacity: 0; transition: opacity 0.2s; pointer-events: none;
+  }
+  #toast.show { opacity: 1; }
+  #fileInput { display: none; }
+</style>
 </head>
 <body>
-  <div id="hud">
-    <button id="mode-wall" class="active">Muro</button>
-    <button id="mode-gate">Porta (Upgrade)</button>
-    <button id="mode-clear">Abbatti</button>
-    <button id="reset-grid">Reset</button>
+<canvas id="gameCanvas"></canvas>
+
+<div id="topBar" class="hud-frame">
+  <div class="res-group">
+    <div class="res-pill" data-res="food">🍖 <span id="resFood">420</span></div>
+    <div class="res-pill" data-res="wood">🪵 <span id="resWood">350</span></div>
+    <div class="res-pill" data-res="gold">🪙 <span id="resGold">180</span></div>
+    <div class="res-pill" data-res="stone">🪨 <span id="resStone">200</span></div>
+    <div class="res-pill" data-res="pop">👥 <span id="resPop">0/15</span></div>
   </div>
-  <canvas id="game"></canvas>
+  <div class="top-actions">
+    <button id="bellBtn" class="icon-btn" title="Town Bell">🔔</button>
+    <button id="rotBtn" class="icon-btn" title="Rotate Walls 45°">↻ 0°</button>
+    <button id="pngBtn" class="icon-btn" title="Load Optional PNG">PNG</button>
+  </div>
+</div>
 
-  <script>
-    const GRID_SIZE = 14;
-    const TILE_W = 64;
-    const TILE_H = 32;
+<div id="toast"></div>
+<input id="fileInput" type="file" accept="image/png" multiple>
 
-    const SPRITE_MANIFEST = {
-      wall_wood_ne_sw: 'assets/sprites/wall_wood_ne_sw.png',
-      wall_wood_nw_se: 'assets/sprites/wall_wood_nw_se.png',
-      wall_wood_corner: 'assets/sprites/wall_wood_corner.png',
-      gate_wood: 'assets/sprites/gate_wood.png'
-    };
+<div id="bottomHud">
+  <div id="infoPanel" class="hud-frame">
+    <div>
+      <div id="selTitle">No selection</div>
+      <div id="selSub">Tap units or buildings</div>
+      <div class="hp-bar"><div id="hpFill" class="hp-fill"></div></div>
+    </div>
+    <div class="action-row">
+      <button id="rallyBtn" class="act-btn">🚩 Rally</button>
+      <button id="repairBtn" class="act-btn">🔨 Repair</button>
+      <button id="trainBtn" class="act-btn">➕ Train</button>
+    </div>
+  </div>
 
-    const AUTO_TILE_MAP = {
-      0: 'wall_wood_ne_sw',
-      1: 'wall_wood_nw_se',
-      2: 'wall_wood_ne_sw',
-      3: 'wall_wood_corner',
-      4: 'wall_wood_nw_se',
-      5: 'wall_wood_nw_se',
-      6: 'wall_wood_corner',
-      7: 'wall_wood_corner',
-      8: 'wall_wood_ne_sw',
-      9: 'wall_wood_corner',
-      10: 'wall_wood_ne_sw',
-      11: 'wall_wood_corner',
-      12: 'wall_wood_corner',
-      13: 'wall_wood_corner',
-      14: 'wall_wood_corner',
-      15: 'wall_wood_corner'
-    };
+  <div id="centerDock">
+    <div id="quickUnits" class="hud-frame">
+      <button class="q-btn" data-q="villager">👷 Villagers</button>
+      <button class="q-btn" data-q="infantry">⚔️ Infantry</button>
+      <button class="q-btn" data-q="archer">🏹 Archers</button>
+      <button class="q-btn" data-q="cavalry">🐎 Cavalry</button>
+      <button class="q-btn" data-q="idle">💤 Idle</button>
+    </div>
+    <div id="buildTrayWrap" class="hud-frame">
+      <div id="scrollHint">↕</div>
+      <div id="buildGrid"></div>
+    </div>
+  </div>
 
-    const canvas = document.getElementById('game');
-    const ctx = canvas.getContext('2d');
-    let sprites = {};
-    let mode = 'wall';
-    let dragStart = null;
-    let dragCurrent = null;
+  <div id="rightCluster">
+    <button id="deselectBtn" title="Deselect">✕</button>
+    <canvas id="minimap" class="hud-frame" width="224" height="172"></canvas>
+  </div>
+</div>
 
-    const grid = Array.from({ length: GRID_SIZE }, () =>
-      Array.from({ length: GRID_SIZE }, () => null)
-    );
+<script>
+(() => {
+  const MAP_W = 2600, MAP_H = 2000;
+  const CHUNK = 512;
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const miniCanvas = document.getElementById('minimap');
+  const mctx = miniCanvas.getContext('2d');
 
-    function resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(window.innerWidth * dpr);
-      canvas.height = Math.floor(window.innerHeight * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    window.addEventListener('resize', resize);
-    resize();
+  const BUILD_DEFS = [
+    { id: 'town_center', name: 'Town Ctr', cost: { wood: 200, stone: 100 }, hp: 1800, r: 62, h: 68, prod: 'villager' },
+    { id: 'house', name: 'House', cost: { wood: 45 }, hp: 500, r: 30, h: 42, pop: 5 },
+    { id: 'mill', name: 'Mill', cost: { wood: 90 }, hp: 650, r: 34, h: 52 },
+    { id: 'farm', name: 'Farm', cost: { wood: 60 }, hp: 350, r: 42, h: 10 },
+    { id: 'lumber_camp', name: 'Lumber', cost: { wood: 80 }, hp: 600, r: 30, h: 34 },
+    { id: 'mining_camp', name: 'Mining', cost: { wood: 90 }, hp: 600, r: 30, h: 34 },
+    { id: 'barracks', name: 'Barracks', cost: { wood: 140 }, hp: 950, r: 40, h: 48, prod: 'infantry' },
+    { id: 'archery_range', name: 'Range', cost: { wood: 140 }, hp: 900, r: 40, h: 46, prod: 'archer' },
+    { id: 'stable', name: 'Stable', cost: { wood: 170, gold: 40 }, hp: 1050, r: 44, h: 52, prod: 'cavalry' },
+    { id: 'siege_workshop', name: 'Siege', cost: { wood: 190, gold: 80 }, hp: 1000, r: 44, h: 46 },
+    { id: 'wooden_tower', name: 'Wood Twr', cost: { wood: 110, stone: 30 }, hp: 750, r: 24, h: 64, atk: 12, rng: 220 },
+    { id: 'watchtower', name: 'Watchtwr', cost: { stone: 130, wood: 40 }, hp: 1400, r: 26, h: 86, atk: 20, rng: 270 },
+    { id: 'gate', name: 'Gate', cost: { stone: 45 }, hp: 900, r: 26, h: 44, isWall: true, isGate: true },
+    { id: 'wall', name: 'Wall', cost: { wood: 15 }, hp: 550, r: 22, h: 36, isWall: true, tier: 1 }
+  ];
 
-    function getOrigin() {
-      return { x: window.innerWidth * 0.5, y: 120 };
-    }
+  const UNIT_DEFS = {
+    villager: { name: 'Villager', cost: { food: 50 }, hp: 75, spd: 86, atk: 4, rng: 26, r: 10, col: '#3a78b8' },
+    infantry: { name: 'Infantry', cost: { food: 60, gold: 20 }, hp: 130, spd: 94, atk: 14, rng: 30, r: 11, col: '#2d63a3' },
+    archer: { name: 'Archer', cost: { wood: 45, gold: 35 }, hp: 85, spd: 102, atk: 11, rng: 165, r: 10, col: '#25528a' },
+    cavalry: { name: 'Cavalry', cost: { food: 80, gold: 60 }, hp: 190, spd: 145, atk: 18, rng: 34, r: 13, col: '#1f4478' }
+  };
 
-    function gridToScreen(gx, gy) {
-      const o = getOrigin();
-      return {
-        x: o.x + (gx - gy) * (TILE_W * 0.5),
-        y: o.y + (gx + gy) * (TILE_H * 0.5)
-      };
-    }
+  const state = {
+    res: { food: 420, wood: 350, gold: 180, stone: 200 },
+    cam: { x: 820, y: 680, zoom: 1 },
+    wallAngle: 0, // 0, 45, 90, 135
+    buildType: null,
+    mode: 'normal', // normal | rally | repair
+    selected: new Set(),
+    buildings: [],
+    units: [],
+    props: [],
+    particles: [],
+    projectiles: [],
+    sprites: {},
+    time: 0,
+    bellActive: false,
+    nextId: 1
+  };
 
-    function screenToGrid(sx, sy) {
-      const o = getOrigin();
-      const dx = sx - o.x;
-      const dy = sy - o.y;
-      const gx = Math.floor((dx / (TILE_W * 0.5) + dy / (TILE_H * 0.5)) * 0.5);
-      const gy = Math.floor((dy / (TILE_H * 0.5) - dx / (TILE_W * 0.5)) * 0.5);
-      if (gx < 0 || gy < 0 || gx >= GRID_SIZE || gy >= GRID_SIZE) return null;
-      return { x: gx, y: gy };
-    }
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove('show'), 1500);
+  }
 
-    function isWallLike(x, y) {
-      const cell = grid[y]?.[x];
-      return Boolean(cell && (cell.type === 'wall' || cell.type === 'gate'));
-    }
+  function hash2(x, y) {
+    const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+    return n - Math.floor(n);
+  }
 
-    function getMask(x, y) {
-      const n = isWallLike(x, y - 1) ? 1 : 0;
-      const e = isWallLike(x + 1, y) ? 2 : 0;
-      const s = isWallLike(x, y + 1) ? 4 : 0;
-      const w = isWallLike(x - 1, y) ? 8 : 0;
-      return n | e | s | w;
-    }
+  function valueNoise(x, y) {
+    const ix = Math.floor(x), iy = Math.floor(y);
+    const fx = x - ix, fy = y - iy;
+    const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+    const a = hash2(ix, iy), b = hash2(ix + 1, iy), c = hash2(ix, iy + 1), d = hash2(ix + 1, iy + 1);
+    return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+  }
 
-    function resolveGateAxis(x, y, existing) {
-      if (existing?.axis) return existing.axis;
-      const hasEW = isWallLike(x - 1, y) || isWallLike(x + 1, y);
-      const hasNS = isWallLike(x, y - 1) || isWallLike(x, y + 1);
-      if (hasEW && !hasNS) return 'NE-SW';
-      if (hasNS && !hasEW) return 'NW-SE';
-      return 'NE-SW';
-    }
+  function fbm(x, y) {
+    return valueNoise(x, y) * 0.6 + valueNoise(x * 2.1, y * 2.1) * 0.28 + valueNoise(x * 4.3, y * 4.3) * 0.12;
+  }
 
-    function buildLineTiles(a, b) {
-      const points = [];
-      let x = a.x;
-      let y = a.y;
-      while (x !== b.x) {
-        points.push({ x, y, axis: 'NE-SW' });
-        x += Math.sign(b.x - x);
-      }
-      while (y !== b.y) {
-        points.push({ x, y, axis: 'NW-SE' });
-        y += Math.sign(b.y - y);
-      }
-      points.push({ x: b.x, y: b.y, axis: x !== a.x ? 'NE-SW' : 'NW-SE' });
-      return points;
-    }
-
-    function applyAction(cell, axisHint) {
-      if (!cell) return;
-      const current = grid[cell.y][cell.x];
-      if (mode === 'wall') {
-        grid[cell.y][cell.x] = { type: 'wall', axis: axisHint || current?.axis || 'NE-SW' };
-      } else if (mode === 'gate') {
-        if (current?.type === 'wall' || current?.type === 'gate') {
-          grid[cell.y][cell.x] = {
-            type: 'gate',
-            axis: resolveGateAxis(cell.x, cell.y, current),
-            open: false
-          };
+  // Pre-rendered terrain chunks for 60fps iOS rendering
+  const terrainCache = new Map();
+  function getTerrainChunk(cx, cy) {
+    const key = `${cx},${cy}`;
+    if (terrainCache.has(key)) return terrainCache.get(key);
+    const c = document.createElement('canvas');
+    c.width = CHUNK; c.height = CHUNK;
+    const g = c.getContext('2d');
+    const step = 16;
+    for (let y = 0; y < CHUNK; y += step) {
+      for (let x = 0; x < CHUNK; x += step) {
+        const wx = cx * CHUNK + x, wy = cy * CHUNK + y;
+        const n = fbm(wx * 0.0045, wy * 0.0045);
+        const riverDist = Math.abs(wy - (1560 + Math.sin(wx * 0.0035) * 140));
+        if (riverDist < 95) {
+          g.fillStyle = riverDist < 65 ? '#2b5f78' : '#7b8a5c';
+        } else if (n < 0.38) {
+          g.fillStyle = '#5c7238';
+        } else if (n < 0.62) {
+          g.fillStyle = '#6f8743';
+        } else {
+          g.fillStyle = '#83984e';
         }
-      } else if (mode === 'clear') {
-        grid[cell.y][cell.x] = null;
+        g.fillRect(x, y, step + 1, step + 1);
       }
     }
+    // Dirt road network + organic grass tufts
+    g.strokeStyle = 'rgba(158, 132, 86, 0.42)';
+    g.lineWidth = 28;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(0, (1080 - cy * CHUNK));
+    g.bezierCurveTo(CHUNK * 0.35, 220, CHUNK * 0.7, 360, CHUNK, 260);
+    g.stroke();
 
-    async function loadSprites(manifest) {
-      const out = {};
-      await Promise.all(Object.entries(manifest).map(([key, src]) => new Promise((resolve) => {
-        const img = new Image();
-        img.decoding = 'async';
-        img.onload = () => { out[key] = img; resolve(); };
-        img.onerror = () => resolve();
-        img.src = `${src}?v=1`;
-      })));
-      return out;
+    for (let i = 0; i < 48; i++) {
+      const rx = hash2(cx * 31 + i, cy * 17) * CHUNK;
+      const ry = hash2(cx * 13 + i, cy * 29) * CHUNK;
+      g.fillStyle = i % 2 ? 'rgba(42,63,22,0.35)' : 'rgba(182,193,115,0.28)';
+      g.fillRect(rx, ry, 3, 2);
     }
+    terrainCache.set(key, c);
+    return c;
+  }
 
-    function drawDiamond(x, y, fill, stroke) {
+  function addBuilding(typeId, x, y, team = 'player', done = true) {
+    const def = BUILD_DEFS.find(d => d.id === typeId) || BUILD_DEFS[1];
+    const b = {
+      id: state.nextId++,
+      type: def.id,
+      name: def.name,
+      x, y,
+      r: def.r,
+      h: def.h,
+      team,
+      hp: done ? def.hp : def.hp * 0.25,
+      maxHp: def.hp,
+      progress: done ? 1 : 0.1,
+      tier: def.tier || 1,
+      angle: state.wallAngle,
+      rally: { x: x + 70, y: y + 55 },
+      queue: [],
+      prodTimer: 0,
+      atkCooldown: 0,
+      seed: hash2(x, y) * 100
+    };
+    state.buildings.push(b);
+    nudgeUnits(x, y, def.r + 22);
+    return b;
+  }
+
+  function addUnit(typeId, x, y, team = 'player') {
+    const def = UNIT_DEFS[typeId];
+    const u = {
+      id: state.nextId++,
+      type: typeId,
+      name: def.name,
+      x, y,
+      vx: 0, vy: 0,
+      r: def.r,
+      team,
+      hp: def.hp,
+      maxHp: def.hp,
+      spd: def.spd,
+      atk: def.atk,
+      rng: def.rng,
+      col: team === 'player' ? def.col : '#a8322d',
+      targetPos: null,
+      targetEntity: null,
+      task: 'idle',
+      carry: 0,
+      carryType: null,
+      atkCooldown: 0,
+      anim: Math.random() * 6
+    };
+    state.units.push(u);
+    return u;
+  }
+
+  function nudgeUnits(bx, by, minDist) {
+    for (const u of state.units) {
+      if (u.team !== 'player') continue;
+      const dx = u.x - bx, dy = u.y - by;
+      const d = Math.hypot(dx, dy) || 0.001;
+      if (d < minDist) {
+        u.x = bx + (dx / d) * minDist;
+        u.y = by + (dy / d) * minDist;
+      }
+    }
+  }
+
+  function seedWorld() {
+    for (let i = 0; i < 160; i++) {
+      const x = 120 + hash2(i, 1.1) * (MAP_W - 240);
+      const y = 120 + hash2(i, 2.7) * (MAP_H - 1200);
+      const kind = i % 7 === 0 ? 'gold' : (i % 11 === 0 ? 'stone' : 'tree');
+      state.props.push({ x, y, kind, r: kind === 'tree' ? 18 : 16, hp: 120, seed: i * 13.7 });
+    }
+    const tc = addBuilding('town_center', 1240, 960, 'player', true);
+    addBuilding('house', 1050, 880, 'player', true);
+    addBuilding('mill', 1020, 1080, 'player', true);
+    addBuilding('farm', 890, 1110, 'player', true);
+    addBuilding('wooden_tower', 1510, 830, 'player', true);
+    addBuilding('watchtower', 1620, 940, 'player', true);
+
+    // Connected wall segment with gate
+    const w1 = addBuilding('wall', 1060, 1270, 'player', true); w1.angle = 0;
+    const g1 = addBuilding('gate', 1140, 1270, 'player', true); g1.angle = 0;
+    const w2 = addBuilding('wall', 1220, 1270, 'player', true); w2.angle = 0;
+    const w3 = addBuilding('wall', 1295, 1235, 'player', true); w3.angle = 45;
+
+    for (let i = 0; i < 5; i++) addUnit('villager', tc.x - 50 + i * 24, tc.y + 85, 'player');
+    addUnit('infantry', tc.x + 80, tc.y + 92, 'player');
+    addUnit('archer', tc.x + 115, tc.y + 96, 'player');
+    addUnit('cavalry', tc.x + 150, tc.y + 88, 'player');
+
+    // Enemy outpost
+    addBuilding('watchtower', 1980, 520, 'enemy', true);
+    addUnit('infantry', 1920, 610, 'enemy');
+    addUnit('archer', 2010, 620, 'enemy');
+  }
+
+  // Rich procedural 2.5D building renderer (sunlit top-left light, AO, timber framing, stone courses)
+  function drawProceduralBuilding(ctx, b) {
+    const { x, y, r, h, type, progress, team, tier, angle } = b;
+    const alpha = progress < 1 ? 0.55 + progress * 0.45 : 1;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(x, y);
+
+    // Ground soft shadow & ambient occlusion
+    const sh = ctx.createRadialGradient(14, 10, r * 0.2, 16, 12, r * 1.45);
+    sh.addColorStop(0, 'rgba(18, 16, 10, 0.58)');
+    sh.addColorStop(1, 'rgba(18, 16, 10, 0)');
+    ctx.fillStyle = sh;
+    ctx.beginPath();
+    ctx.ellipse(16, 12, r * 1.42, r * 0.85, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    const teamTint = team === 'player' ? '#2c68b0' : '#a8342b';
+    const stoneLight = '#b7b0a1', stoneMid = '#8c8578', stoneDark = '#5c574e';
+    const woodLight = '#9e6d3b', woodMid = '#6b4423', woodDark = '#3d2512';
+
+    if (type === 'farm') {
+      ctx.fillStyle = '#c89b3c';
       ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + TILE_W * 0.5, y + TILE_H * 0.5);
-      ctx.lineTo(x, y + TILE_H);
-      ctx.lineTo(x - TILE_W * 0.5, y + TILE_H * 0.5);
-      ctx.closePath();
-      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+      ctx.ellipse(0, 0, r * 1.15, r * 0.66, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#6f5223';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      for (let i = -r * 0.7; i <= r * 0.7; i += 8) {
+        ctx.strokeStyle = i % 16 === 0 ? '#e3bd5c' : '#9c7324';
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.75, i * 0.45);
+        ctx.lineTo(r * 0.75, i * 0.45);
+        ctx.stroke();
+      }
+      ctx.restore();
+      return;
     }
 
-    function drawTileObject(gx, gy, cell, isGhost = false) {
-      const pos = gridToScreen(gx, gy);
-      const footX = pos.x;
-      const footY = pos.y + TILE_H;
-      const mask = getMask(gx, gy);
-      const spriteKey = cell.type === 'gate' ? 'gate_wood' : AUTO_TILE_MAP[mask];
-      const img = sprites[spriteKey];
+    if (type === 'wall' || type === 'gate') {
+      ctx.rotate((angle || 0) * Math.PI / 180);
+      const w = type === 'gate' ? 68 : 76;
+      const isStone = (tier || 1) >= 2 || type === 'gate';
+      ctx.fillStyle = isStone ? stoneMid : woodMid;
+      ctx.fillRect(-w / 2, -h, w, h);
+      ctx.fillStyle = isStone ? stoneLight : woodLight;
+      ctx.fillRect(-w / 2, -h, w, 9);
+      if (isStone) {
+        ctx.fillStyle = stoneDark;
+        for (let mx = -w / 2 + 4; mx < w / 2 - 6; mx += 16) ctx.fillRect(mx, -h - 7, 9, 7);
+      }
+      if (type === 'gate') {
+        ctx.fillStyle = '#24170f';
+        ctx.beginPath();
+        ctx.arc(0, -18, 17, Math.PI, 0);
+        ctx.lineTo(17, 0); ctx.lineTo(-17, 0); ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#c89d54'; ctx.lineWidth = 2; ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
 
+    // Isometric base footprint
+    const w = r * 1.75;
+    const baseH = type === 'wooden_tower' || type === 'watchtower' ? h * 0.88 : h * 0.48;
+
+    // Left (lit) wall
+    ctx.fillStyle = type === 'wooden_tower' ? woodMid : stoneMid;
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.5, 0);
+    ctx.lineTo(0, r * 0.42);
+    ctx.lineTo(0, -baseH + r * 0.42);
+    ctx.lineTo(-w * 0.5, -baseH);
+    ctx.closePath();
+    ctx.fill();
+
+    // Right (shaded) wall
+    ctx.fillStyle = type === 'wooden_tower' ? woodDark : stoneDark;
+    ctx.beginPath();
+    ctx.moveTo(0, r * 0.42);
+    ctx.lineTo(w * 0.5, 0);
+    ctx.lineTo(w * 0.5, -baseH);
+    ctx.lineTo(0, -baseH + r * 0.42);
+    ctx.closePath();
+    ctx.fill();
+
+    // Timber-framed upper floor for civic/military halls
+    if (type !== 'wooden_tower' && type !== 'watchtower') {
+      const upH = h * 0.34;
+      ctx.fillStyle = '#dfd1b4';
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.46, -baseH);
+      ctx.lineTo(0, -baseH + r * 0.38);
+      ctx.lineTo(0, -baseH - upH + r * 0.38);
+      ctx.lineTo(-w * 0.46, -baseH - upH);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = woodDark; ctx.lineWidth = 2.5;
+      ctx.strokeRect(-w * 0.34, -baseH - upH + 10, 12, 12);
+
+      // Pitched shingled roof
+      const roofPeak = -baseH - upH - r * 0.55;
+      const gradR = ctx.createLinearGradient(-w * 0.6, roofPeak, w * 0.6, -baseH);
+      gradR.addColorStop(0, type === 'mill' ? '#9e7d47' : '#7b583e');
+      gradR.addColorStop(1, '#3d2a1c');
+      ctx.fillStyle = gradR;
+      ctx.beginPath();
+      ctx.moveTo(0, roofPeak);
+      ctx.lineTo(-w * 0.58, -baseH - upH * 0.45);
+      ctx.lineTo(0, -baseH + r * 0.46);
+      ctx.lineTo(w * 0.58, -baseH - upH * 0.45);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      // Battlements & banner for towers
+      ctx.fillStyle = type === 'watchtower' ? stoneLight : woodLight;
+      for (let i = -3; i <= 3; i++) {
+        ctx.fillRect(i * 9 - 4, -baseH - 8, 7, 9);
+      }
+      ctx.fillStyle = teamTint;
+      ctx.fillRect(-2, -baseH - 28, 18, 10);
+    }
+
+    // Spinning windmill sails
+    if (type === 'mill') {
       ctx.save();
-      if (isGhost) ctx.globalAlpha = 0.55;
-
-      if (img) {
-        const scale = TILE_W / img.width;
-        const w = img.width * scale;
-        const h = img.height * scale;
-        ctx.drawImage(img, footX - w * 0.5, footY - h, w, h);
-      } else {
-        const height = cell.type === 'gate' ? 28 : 22;
-        ctx.fillStyle = cell.type === 'gate' ? '#c89b54' : '#8b633b';
-        ctx.fillRect(footX - 12, footY - height, 24, height);
-        ctx.strokeStyle = '#3b2816';
-        ctx.strokeRect(footX - 12, footY - height, 24, height);
+      ctx.translate(4, -h * 0.72);
+      ctx.rotate(state.time * 0.75);
+      ctx.strokeStyle = '#ebd7b0'; ctx.lineWidth = 4;
+      for (let i = 0; i < 4; i++) {
+        ctx.rotate(Math.PI / 2);
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -48); ctx.stroke();
+        ctx.fillStyle = 'rgba(235,215,176,0.72)';
+        ctx.fillRect(2, -44, 11, 28);
       }
       ctx.restore();
     }
 
-    function render() {
-      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-
-      for (let y = 0; y < GRID_SIZE; y++) {
-        for (let x = 0; x < GRID_SIZE; x++) {
-          const p = gridToScreen(x, y);
-          drawDiamond(p.x, p.y, '#202b38', '#334457');
-        }
-      }
-
-      const drawables = [];
-      for (let y = 0; y < GRID_SIZE; y++) {
-        for (let x = 0; x < GRID_SIZE; x++) {
-          if (grid[y][x]) drawables.push({ x, y, cell: grid[y][x], ghost: false });
-        }
-      }
-
-      if (dragStart && dragCurrent && mode === 'wall') {
-        for (const pt of buildLineTiles(dragStart, dragCurrent)) {
-          drawables.push({ x: pt.x, y: pt.y, cell: { type: 'wall', axis: pt.axis }, ghost: true });
-        }
-      }
-
-      drawables.sort((a, b) => (a.x + a.y) - (b.x + b.y));
-      for (const item of drawables) drawTileObject(item.x, item.y, item.cell, item.ghost);
-
-      requestAnimationFrame(render);
+    // Faction banner on Town Center
+    if (type === 'town_center') {
+      ctx.fillStyle = teamTint;
+      ctx.fillRect(-8, -h - 14, 16, 12);
     }
 
-    canvas.addEventListener('pointerdown', (e) => {
-      if (e.target !== canvas) return;
-      const cell = screenToGrid(e.clientX, e.clientY);
-      if (!cell) return;
-      dragStart = cell;
-      dragCurrent = cell;
-      if (mode !== 'wall') applyAction(cell);
-    });
+    // Construction scaffold overlay
+    if (progress < 1) {
+      ctx.strokeStyle = '#d4a259'; ctx.lineWidth = 2;
+      ctx.strokeRect(-r * 0.7, -h * 0.7, r * 1.4, h * 0.7);
+    }
+    ctx.restore();
+  }
 
-    canvas.addEventListener('pointermove', (e) => {
-      if (!dragStart) return;
-      const cell = screenToGrid(e.clientX, e.clientY);
-      if (cell) dragCurrent = cell;
-    });
+  function drawBuilding(b) {
+    const img = state.sprites[b.type];
+    if (img && img.complete && img.naturalWidth > 0) {
+      const scale = (b.r * 3.1) / img.naturalWidth;
+      const dw = img.naturalWidth * scale;
+      const dh = img.naturalHeight * scale;
+      ctx.save();
+      ctx.globalAlpha = b.progress < 1 ? 0.6 : 1;
+      ctx.drawImage(img, b.x - dw / 2, b.y - dh + b.r * 0.45, dw, dh);
+      ctx.restore();
+    } else {
+      drawProceduralBuilding(ctx, b);
+    }
 
-    window.addEventListener('pointerup', () => {
-      if (dragStart && dragCurrent && mode === 'wall') {
-        for (const pt of buildLineTiles(dragStart, dragCurrent)) {
-          applyAction({ x: pt.x, y: pt.y }, pt.axis);
+    if (state.selected.has(b.id)) {
+      ctx.save();
+      ctx.strokeStyle = '#ffd56b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(b.x, b.y + 4, b.r * 1.25, b.r * 0.72, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (b.hp < b.maxHp) {
+      const bw = b.r * 1.4;
+      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      ctx.fillRect(b.x - bw / 2, b.y - b.h - 14, bw, 5);
+      ctx.fillStyle = b.team === 'player' ? '#66bb6a' : '#ef5350';
+      ctx.fillRect(b.x - bw / 2, b.y - b.h - 14, bw * Math.max(0, b.hp / b.maxHp), 5);
+    }
+  }
+
+  function drawProp(p) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.fillStyle = 'rgba(15,18,10,0.35)';
+    ctx.beginPath(); ctx.ellipse(6, 5, p.r * 1.1, p.r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+    if (p.kind === 'tree') {
+      ctx.fillStyle = '#5c3c24'; ctx.fillRect(-3, -12, 6, 13);
+      ctx.fillStyle = '#3b6327'; ctx.beginPath(); ctx.arc(0, -20, p.r * 0.85, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#588738'; ctx.beginPath(); ctx.arc(-4, -24, p.r * 0.55, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = p.kind === 'gold' ? '#d4af37' : '#8d9296';
+      ctx.beginPath(); ctx.moveTo(-14, 2); ctx.lineTo(-6, -14); ctx.lineTo(8, -10); ctx.lineTo(15, 3); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawUnit(u) {
+    const bob = Math.abs(Math.sin(u.anim)) * 2.5;
+    ctx.save();
+    ctx.translate(u.x, u.y);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath(); ctx.ellipse(2, 3, u.r * 0.95, u.r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Torso & tunic
+    ctx.fillStyle = u.col;
+    ctx.beginPath(); ctx.arc(0, -9 - bob, u.r * 0.72, 0, Math.PI * 2); ctx.fill();
+    // Head
+    ctx.fillStyle = '#f0cba8';
+    ctx.beginPath(); ctx.arc(0, -18 - bob, u.r * 0.42, 0, Math.PI * 2); ctx.fill();
+
+    if (u.type === 'cavalry') {
+      ctx.fillStyle = '#5c3a21';
+      ctx.beginPath(); ctx.ellipse(0, -4 - bob * 0.5, 13, 7, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    if (state.selected.has(u.id)) {
+      ctx.strokeStyle = '#6ef29b'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(0, 2, u.r * 1.35, u.r * 0.78, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function update(dt) {
+    state.time += dt;
+
+    // Building automation & towers
+    for (const b of state.buildings) {
+      if (b.progress < 1) {
+        b.progress = Math.min(1, b.progress + dt * 0.08);
+        b.hp = Math.min(b.maxHp, b.hp + b.maxHp * dt * 0.08);
+      }
+      if (b.queue.length > 0 && b.progress >= 1) {
+        b.prodTimer += dt;
+        if (b.prodTimer >= 3.2) {
+          b.prodTimer = 0;
+          const uType = b.queue.shift();
+          const pop = getPop();
+          if (pop.cur < pop.max) addUnit(uType, b.rally.x, b.rally.y, b.team);
         }
       }
-      dragStart = null;
-      dragCurrent = null;
-    });
+      const def = BUILD_DEFS.find(d => d.id === b.type);
+      if (def && def.atk && b.progress >= 1) {
+        b.atkCooldown = Math.max(0, b.atkCooldown - dt);
+        const enemy = state.units.find(u => u.team !== b.team && Math.hypot(u.x - b.x, u.y - b.y) < def.rng);
+        if (enemy && b.atkCooldown <= 0) {
+          b.atkCooldown = 1.1;
+          state.projectiles.push({ x: b.x, y: b.y - b.h * 0.7, tx: enemy.x, ty: enemy.y - 8, t: 0, dmg: def.atk, target: enemy, team: b.team });
+        }
+      }
+    }
 
-    for (const [id, nextMode] of [['mode-wall', 'wall'], ['mode-gate', 'gate'], ['mode-clear', 'clear']]) {
-      document.getElementById(id).addEventListener('click', () => {
-        mode = nextMode;
-        document.querySelectorAll('#hud button[id^="mode-"]').forEach((b) => b.classList.remove('active'));
-        document.getElementById(id).classList.add('active');
+    // Units movement & combat
+    for (const u of state.units) {
+      u.anim += dt * (u.targetPos ? 11 : 2.5);
+      u.atkCooldown = Math.max(0, u.atkCooldown - dt);
+
+      if (state.bellActive && u.team === 'player' && u.type === 'villager') {
+        const tc = state.buildings.find(b => b.type === 'town_center' && b.team === 'player');
+        if (tc) u.targetPos = { x: tc.x + (u.id % 3 - 1) * 28, y: tc.y + 60 };
+      }
+
+      if (u.targetEntity && u.targetEntity.hp <= 0) u.targetEntity = null;
+
+      if (u.targetEntity) {
+        const dx = u.targetEntity.x - u.x, dy = u.targetEntity.y - u.y;
+        const d = Math.hypot(dx, dy) || 1;
+        if (d > u.rng) {
+          u.x += (dx / d) * u.spd * dt;
+          u.y += (dy / d) * u.spd * dt;
+        } else if (u.atkCooldown <= 0) {
+          u.atkCooldown = 0.9;
+          u.targetEntity.hp -= u.atk;
+          if (u.targetEntity.hp <= 0 && u.targetEntity.spd !== undefined) {
+            state.units = state.units.filter(x => x.id !== u.targetEntity.id);
+            u.targetEntity = null;
+          }
+        }
+      } else if (u.targetPos) {
+        const dx = u.targetPos.x - u.x, dy = u.targetPos.y - u.y;
+        const d = Math.hypot(dx, dy);
+        if (d < 8) {
+          u.targetPos = null;
+        } else {
+          u.x += (dx / d) * u.spd * dt;
+          u.y += (dy / d) * u.spd * dt;
+        }
+      }
+    }
+
+    // Projectiles
+    for (let i = state.projectiles.length - 1; i >= 0; i--) {
+      const p = state.projectiles[i];
+      p.t += dt * 3.8;
+      if (p.t >= 1) {
+        if (p.target && p.target.hp > 0) p.target.hp -= p.dmg;
+        state.projectiles.splice(i, 1);
+      }
+    }
+
+    // Soft unit separation
+    for (let i = 0; i < state.units.length; i++) {
+      for (let j = i + 1; j < state.units.length; j++) {
+        const a = state.units[i], b = state.units[j];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const d = Math.hypot(dx, dy) || 0.01;
+        const minD = a.r + b.r;
+        if (d < minD) {
+          const push = (minD - d) * 0.25;
+          a.x -= (dx / d) * push; a.y -= (dy / d) * push;
+          b.x += (dx / d) * push; b.y += (dy / d) * push;
+        }
+      }
+    }
+  }
+
+  function render() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+      canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
+    }
+    ctx.save();
+    ctx.scale(dpr, dpr);
+
+    ctx.save();
+    ctx.translate(w / 2, h / 2);
+    ctx.scale(state.cam.zoom, state.cam.zoom);
+    ctx.translate(-state.cam.x, -state.cam.y);
+
+    // Visible terrain chunks
+    const halfW = w / (2 * state.cam.zoom) + CHUNK;
+    const halfH = h / (2 * state.cam.zoom) + CHUNK;
+    const c0 = Math.max(0, Math.floor((state.cam.x - halfW) / CHUNK));
+    const c1 = Math.min(Math.ceil(MAP_W / CHUNK), Math.ceil((state.cam.x + halfW) / CHUNK));
+    const r0 = Math.max(0, Math.floor((state.cam.y - halfH) / CHUNK));
+    const r1 = Math.min(Math.ceil(MAP_H / CHUNK), Math.ceil((state.cam.y + halfH) / CHUNK));
+    for (let cy = r0; cy < r1; cy++) {
+      for (let cx = c0; cx < c1; cx++) {
+        ctx.drawImage(getTerrainChunk(cx, cy), cx * CHUNK, cy * CHUNK);
+      }
+    }
+
+    // Y-sorted entities
+    const drawList = [
+      ...state.props.map(p => ({ y: p.y, draw: () => drawProp(p) })),
+      ...state.buildings.map(b => ({ y: b.y, draw: () => drawBuilding(b) })),
+      ...state.units.map(u => ({ y: u.y, draw: () => drawUnit(u) }))
+    ].sort((a, b) => a.y - b.y);
+    for (const item of drawList) item.draw();
+
+    // Rally point flags for selected buildings
+    for (const b of state.buildings) {
+      if (state.selected.has(b.id) && b.rally) {
+        ctx.strokeStyle = 'rgba(255,215,100,0.75)';
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.rally.x, b.rally.y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#ffd56b';
+        ctx.beginPath(); ctx.arc(b.rally.x, b.rally.y, 5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Projectiles
+    for (const p of state.projectiles) {
+      const px = p.x + (p.tx - p.x) * p.t;
+      const py = p.y + (p.ty - p.y) * p.t - Math.sin(p.t * Math.PI) * 28;
+      ctx.fillStyle = '#ffe082';
+      ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Subtle drifting clouds
+    ctx.fillStyle = 'rgba(255,250,235,0.06)';
+    for (let i = 0; i < 6; i++) {
+      const cx = ((i * 520 + state.time * 14) % (MAP_W + 400)) - 200;
+      const cy = ((i * 340 + state.time * 4) % MAP_H);
+      ctx.beginPath(); ctx.ellipse(cx, cy, 170, 62, 0.1, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.restore();
+    ctx.restore();
+
+    drawMinimap();
+    syncHud();
+  }
+
+  function drawMinimap() {
+    const mw = miniCanvas.width, mh = miniCanvas.height;
+    mctx.fillStyle = '#3b4e26';
+    mctx.fillRect(0, 0, mw, mh);
+    const sx = mw / MAP_W, sy = mh / MAP_H;
+    for (const b of state.buildings) {
+      mctx.fillStyle = b.team === 'player' ? '#58a6ff' : '#ff6b6b';
+      mctx.fillRect(b.x * sx - 2, b.y * sy - 2, 4, 4);
+    }
+    for (const u of state.units) {
+      mctx.fillStyle = u.team === 'player' ? '#9be7ff' : '#ff9e9e';
+      mctx.fillRect(u.x * sx - 1, u.y * sy - 1, 2, 2);
+    }
+    const vw = (canvas.clientWidth / state.cam.zoom) * sx;
+    const vh = (canvas.clientHeight / state.cam.zoom) * sy;
+    mctx.strokeStyle = '#ffd56b'; mctx.lineWidth = 2;
+    mctx.strokeRect((state.cam.x * sx) - vw / 2, (state.cam.y * sy) - vh / 2, vw, vh);
+  }
+
+  function getPop() {
+    const cur = state.units.filter(u => u.team === 'player').length;
+    const houses = state.buildings.filter(b => b.team === 'player' && (b.type === 'house' || b.type === 'town_center')).length;
+    return { cur, max: Math.max(15, houses * 5 + 5) };
+  }
+
+  function syncHud() {
+    document.getElementById('resFood').textContent = Math.floor(state.res.food);
+    document.getElementById('resWood').textContent = Math.floor(state.res.wood);
+    document.getElementById('resGold').textContent = Math.floor(state.res.gold);
+    document.getElementById('resStone').textContent = Math.floor(state.res.stone);
+    const pop = getPop();
+    document.getElementById('resPop').textContent = `${pop.cur}/${pop.max}`;
+
+    const title = document.getElementById('selTitle');
+    const sub = document.getElementById('selSub');
+    const fill = document.getElementById('hpFill');
+    if (state.selected.size === 0) {
+      title.textContent = 'No selection';
+      sub.textContent = state.buildType ? `Place: ${state.buildType}` : 'Tap units or buildings';
+      fill.style.width = '0%';
+      return;
+    }
+    const firstB = state.buildings.find(b => state.selected.has(b.id));
+    if (firstB) {
+      title.textContent = state.selected.size > 1 ? `${state.selected.size} Buildings` : firstB.name;
+      sub.textContent = firstB.queue.length ? `Queue: ${firstB.queue.length}` : 'Ready';
+      fill.style.width = `${Math.max(0, (firstB.hp / firstB.maxHp) * 100)}%`;
+      return;
+    }
+    const selU = state.units.filter(u => state.selected.has(u.id));
+    title.textContent = selU.length > 1 ? `${selU.length} Units` : selU[0].name;
+    sub.textContent = selU[0].targetEntity ? 'In combat' : (selU[0].targetPos ? 'Moving' : 'Idle');
+    const avg = selU.reduce((a, b) => a + b.hp / b.maxHp, 0) / selU.length;
+    fill.style.width = `${Math.max(0, avg * 100)}%`;
+  }
+
+  function screenToWorld(sx, sy) {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    return {
+      x: (sx - w / 2) / state.cam.zoom + state.cam.x,
+      y: (sy - h / 2) / state.cam.zoom + state.cam.y
+    };
+  }
+
+  // Build menu init
+  const buildGrid = document.getElementById('buildGrid');
+  BUILD_DEFS.forEach(def => {
+    const btn = document.createElement('button');
+    btn.className = 'b-card';
+    const costStr = Object.entries(def.cost).map(([k, v]) => `${v}${k[0].toUpperCase()}`).join(' ');
+    btn.innerHTML = `${def.name}<span class="b-cost">${costStr}</span>`;
+    btn.onclick = () => {
+      state.buildType = state.buildType === def.id ? null : def.id;
+      document.querySelectorAll('.b-card').forEach(c => c.classList.remove('selected'));
+      if (state.buildType) btn.classList.add('selected');
+      toast(state.buildType ? `Place ${def.name}` : 'Placement canceled');
+    };
+    buildGrid.appendChild(btn);
+  });
+
+  // Pointer & touch handling (pan + tap)
+  let drag = null, moved = false;
+  canvas.addEventListener('pointerdown', e => {
+    drag = { sx: e.clientX, sy: e.clientY, cx: state.cam.x, cy: state.cam.y };
+    moved = false;
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+    if (Math.hypot(dx, dy) > 9) moved = true;
+    if (moved) {
+      state.cam.x = Math.max(120, Math.min(MAP_W - 120, drag.cx - dx / state.cam.zoom));
+      state.cam.y = Math.max(120, Math.min(MAP_H - 120, drag.cy - dy / state.cam.zoom));
+    }
+  });
+  canvas.addEventListener('pointerup', e => {
+    if (!drag) return;
+    const wasTap = !moved;
+    drag = null;
+    if (!wasTap) return;
+    const pt = screenToWorld(e.clientX, e.clientY);
+
+    if (state.buildType) {
+      const def = BUILD_DEFS.find(d => d.id === state.buildType);
+      const canPay = Object.entries(def.cost).every(([k, v]) => state.res[k] >= v);
+      if (!canPay) return toast('Not enough resources');
+      Object.entries(def.cost).forEach(([k, v]) => state.res[k] -= v);
+      const b = addBuilding(def.id, pt.x, pt.y, 'player', false);
+      const builder = state.units.find(u => u.team === 'player' && u.type === 'villager');
+      if (builder) builder.targetPos = { x: b.x, y: b.y + b.r + 12 };
+      state.buildType = null;
+      document.querySelectorAll('.b-card').forEach(c => c.classList.remove('selected'));
+      return;
+    }
+
+    if (state.mode === 'rally') {
+      for (const b of state.buildings) {
+        if (state.selected.has(b.id)) b.rally = { x: pt.x, y: pt.y };
+      }
+      state.mode = 'normal';
+      document.getElementById('rallyBtn').classList.remove('on');
+      toast('Rally point set');
+      return;
+    }
+
+    // Check enemy target for selected units
+    const selUnits = state.units.filter(u => state.selected.has(u.id) && u.team === 'player');
+    const enemyU = state.units.find(u => u.team === 'enemy' && Math.hypot(u.x - pt.x, u.y - pt.y) < 34);
+    if (selUnits.length > 0 && enemyU) {
+      selUnits.forEach(u => u.targetEntity = enemyU);
+      toast('Attack!');
+      return;
+    }
+
+    // Selection hit test
+    const hitU = state.units.find(u => u.team === 'player' && Math.hypot(u.x - pt.x, u.y - pt.y) < 24);
+    if (hitU) {
+      state.selected.clear(); state.selected.add(hitU.id);
+      return;
+    }
+    const hitB = state.buildings.find(b => b.team === 'player' && Math.hypot(b.x - pt.x, b.y - pt.y) < b.r + 14);
+    if (hitB) {
+      state.selected.clear(); state.selected.add(hitB.id);
+      return;
+    }
+
+    if (selUnits.length > 0) {
+      selUnits.forEach((u, idx) => {
+        const ang = (idx / Math.max(1, selUnits.length)) * Math.PI * 2;
+        u.targetEntity = null;
+        u.targetPos = { x: pt.x + Math.cos(ang) * 20, y: pt.y + Math.sin(ang) * 20 };
       });
     }
+  });
 
-    document.getElementById('reset-grid').addEventListener('click', () => {
-      for (let y = 0; y < GRID_SIZE; y++) grid[y].fill(null);
-    });
+  // Top & bottom controls
+  let lastResTap = { key: '', t: 0 };
+  document.querySelectorAll('.res-pill').forEach(pill => {
+    pill.onclick = () => {
+      const k = pill.dataset.res, now = performance.now();
+      if (lastResTap.key === k && now - lastResTap.t < 380) {
+        const vils = state.units.filter(u => u.team === 'player' && u.type === 'villager');
+        state.selected.clear(); vils.forEach(v => state.selected.add(v.id));
+        toast(`Selected ${vils.length} villagers`);
+      }
+      lastResTap = { key: k, t: now };
+    };
+  });
 
-    loadSprites(SPRITE_MANIFEST).then((loaded) => {
-      sprites = loaded;
-      requestAnimationFrame(render);
-    });
-  </script>
+  let lastQuick = { key: '', t: 0 };
+  document.querySelectorAll('.q-btn').forEach(btn => {
+    btn.onclick = () => {
+      const k = btn.dataset.q, now = performance.now();
+      const triple = lastQuick.key === k && now - lastQuick.t < 520;
+      lastQuick = { key: k, t: now };
+      if (k === 'idle') {
+        const idle = state.units.filter(u => u.team === 'player' && !u.targetPos && !u.targetEntity);
+        state.selected.clear(); idle.forEach(u => state.selected.add(u.id));
+        return toast(`${idle.length} idle villagers`);
+      }
+      if (triple) {
+        const map = { villager: 'town_center', infantry: 'barracks', archer: 'archery_range', cavalry: 'stable' };
+        const prod = state.buildings.filter(b => b.team === 'player' && b.type === map[k]);
+        state.selected.clear(); prod.forEach(b => state.selected.add(b.id));
+        return toast(`Selected ${prod.length} production buildings`);
+      }
+      const list = state.units.filter(u => u.team === 'player' && u.type === k);
+      state.selected.clear(); list.forEach(u => state.selected.add(u.id));
+    };
+  });
+
+  document.getElementById('deselectBtn').onclick = () => {
+    state.selected.clear();
+    state.buildType = null;
+    state.mode = 'normal';
+    document.querySelectorAll('.b-card').forEach(c => c.classList.remove('selected'));
+  };
+
+  document.getElementById('bellBtn').onclick = () => {
+    state.bellActive = !state.bellActive;
+    document.getElementById('bellBtn').classList.toggle('active', state.bellActive);
+    toast(state.bellActive ? 'Alarm: villagers to Town Center' : 'Alarm off');
+  };
+
+  document.getElementById('rotBtn').onclick = () => {
+    state.wallAngle = (state.wallAngle + 45) % 180;
+    document.getElementById('rotBtn').textContent = `↻ ${state.wallAngle}°`;
+    for (const b of state.buildings) if (state.selected.has(b.id) && b.isWall !== undefined) b.angle = state.wallAngle;
+  };
+
+  document.getElementById('rallyBtn').onclick = () => {
+    state.mode = state.mode === 'rally' ? 'normal' : 'rally';
+    document.getElementById('rallyBtn').classList.toggle('on', state.mode === 'rally');
+  };
+
+  document.getElementById('repairBtn').onclick = () => {
+    const b = state.buildings.find(x => state.selected.has(x.id));
+    if (!b) return toast('Select a building');
+    b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.35);
+    b.progress = 1;
+    toast('Repair complete');
+  };
+
+  document.getElementById('trainBtn').onclick = () => {
+    const b = state.buildings.find(x => state.selected.has(x.id) && x.team === 'player');
+    const def = b && BUILD_DEFS.find(d => d.id === b.type);
+    if (def && def.prod) {
+      const uDef = UNIT_DEFS[def.prod];
+      if (Object.entries(uDef.cost).every(([k, v]) => state.res[k] >= v)) {
+        Object.entries(uDef.cost).forEach(([k, v]) => state.res[k] -= v);
+        b.queue.push(def.prod);
+        toast(`Queued: ${uDef.name}`);
+      } else toast('Not enough resources');
+    } else if (b && b.type === 'wall' && (b.tier || 1) < 2 && state.res.stone >= 25) {
+      state.res.stone -= 25; b.tier = 2; b.maxHp += 550; b.hp = b.maxHp;
+      toast('Wall upgraded to Stone');
+    } else toast('Select a production building or wall');
+  };
+
+  // Optional local PNG override (town_center.png, house.png, mill.png, watchtower.png)
+  const fileInput = document.getElementById('fileInput');
+  document.getElementById('pngBtn').onclick = () => fileInput.click();
+  fileInput.onchange = () => {
+    for (const f of fileInput.files) {
+      const key = f.name.replace(/\.png$/i, '').toLowerCase();
+      const img = new Image();
+      img.onload = () => { state.sprites[key] = img; toast(`Sprite loaded: ${key}`); };
+      img.src = URL.createObjectURL(f);
+    }
+  };
+
+  miniCanvas.onclick = e => {
+    const r = miniCanvas.getBoundingClientRect();
+    state.cam.x = ((e.clientX - r.left) / r.width) * MAP_W;
+    state.cam.y = ((e.clientY - r.top) / r.height) * MAP_H;
+  };
+
+  seedWorld();
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
 </body>
 </html>
