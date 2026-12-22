@@ -7,6 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>AOEM v0.0.0.8 - Mobile RTS</title>
   <style>
+    /* Reset and touch optimization for iPhone / iPad */
     * {
       box-sizing: border-box;
       margin: 0;
@@ -38,6 +39,7 @@
       background: #1f3318;
     }
 
+    /* --- TOP RESOURCE BAR (Dark Wood & Hammered Bronze) --- */
     #top-bar {
       min-height: 46px;
       background: linear-gradient(180deg, #4b331e 0%, #2b1b0e 60%, #1c1108 100%);
@@ -88,10 +90,17 @@
       cursor: pointer;
       touch-action: manipulation;
       box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.65);
+      transition: transform 0.1s ease, border-color 0.15s ease;
     }
 
-    .res-badge:active { transform: scale(0.92); border-color: #fde047; }
-    .res-badge.res-nonclick { cursor: default; }
+    .res-badge:active {
+      transform: scale(0.92);
+      border-color: #fde047;
+    }
+
+    .res-badge.res-nonclick {
+      cursor: default;
+    }
 
     .res-badge.bell-top {
       background: linear-gradient(180deg, #6b441b 0%, #3d240b 100%);
@@ -106,13 +115,20 @@
       box-shadow: 0 0 8px rgba(249, 115, 22, 0.55);
     }
 
-    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
     .dot-food  { background: #ef4444; box-shadow: 0 0 5px #ef4444; }
     .dot-wood  { background: #b45309; box-shadow: 0 0 5px #b45309; }
     .dot-gold  { background: #facc15; box-shadow: 0 0 5px #facc15; }
     .dot-stone { background: #9ca3af; box-shadow: 0 0 5px #9ca3af; }
     .dot-pop   { background: #38bdf8; box-shadow: 0 0 5px #38bdf8; }
 
+    /* --- MAP VIEWPORT --- */
     #map-stage {
       position: relative;
       flex: 1;
@@ -122,8 +138,14 @@
       touch-action: none;
     }
 
-    #gameCanvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
 
+    /* Non-blocking sprite fallback status & local PNG loader */
     #sprite-status-bar {
       position: absolute;
       top: 48px;
@@ -138,10 +160,20 @@
       z-index: 16;
       font-size: 0.6rem;
       color: #e7d7b7;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
     }
 
-    #sprite-status-dot { width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; flex-shrink: 0; }
-    #sprite-status-dot.sprites-ok { background: #4ade80; }
+    #sprite-status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #f59e0b;
+      flex-shrink: 0;
+    }
+
+    #sprite-status-dot.sprites-ok {
+      background: #4ade80;
+    }
 
     #sprite-upload-btn {
       background: linear-gradient(180deg, #6b4926 0%, #3a2511 100%);
@@ -152,10 +184,18 @@
       padding: 2px 6px;
       border-radius: 5px;
       cursor: pointer;
+      touch-action: manipulation;
     }
 
-    #sprite-file-input { display: none; }
+    #sprite-upload-btn:active {
+      transform: scale(0.94);
+    }
 
+    #sprite-file-input {
+      display: none;
+    }
+
+    /* Hammered bronze framed minimap */
     #minimap-wrap {
       position: absolute;
       top: 10px;
@@ -166,10 +206,17 @@
       border: 2px solid #c59b57;
       border-radius: 9px;
       padding: 3px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 224, 150, 0.25);
       z-index: 15;
     }
 
-    #minimapCanvas { width: 100%; height: 100%; display: block; border-radius: 5px; background: #2f5422; }
+    #minimapCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 5px;
+      background: #2f5422;
+    }
 
     #zoom-pill {
       position: absolute;
@@ -186,42 +233,56 @@
       z-index: 15;
     }
 
-    #rotate-wall-fab, #deselect-fab {
-      position: absolute;
-      right: 12px;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      z-index: 25;
-      touch-action: manipulation;
-    }
-
+    /* Wall 45° rotation button (only visible when placing a wall) */
     #rotate-wall-fab {
+      position: absolute;
       bottom: 84px;
+      right: 12px;
       width: 62px;
       height: 44px;
       border-radius: 12px;
       background: linear-gradient(180deg, #d97706 0%, #92400e 100%);
       border: 2px solid #fde68a;
-      color: #fff;
+      color: #ffffff;
       font-size: 0.78rem;
       font-weight: 800;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 25;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+      touch-action: manipulation;
     }
 
+    #rotate-wall-fab.visible { display: flex; }
+    #rotate-wall-fab:active { transform: scale(0.92); }
+
+    /* Large thumb-friendly red X deselection button above bottom dock */
     #deselect-fab {
+      position: absolute;
       bottom: 12px;
+      right: 12px;
       width: 62px;
       height: 62px;
       border-radius: 50%;
       background: linear-gradient(180deg, #ef4444 0%, #991b1b 100%);
       border: 3px solid #fecaca;
-      color: #fff;
+      color: #ffffff;
       font-size: 2rem;
       font-weight: 900;
+      line-height: 1;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 25;
+      box-shadow: 0 5px 16px rgba(0, 0, 0, 0.78);
+      touch-action: manipulation;
     }
 
-    #rotate-wall-fab.visible, #deselect-fab.visible { display: flex; }
+    #deselect-fab.visible { display: flex; }
+    #deselect-fab:active { transform: scale(0.92); }
 
     #banner-toast {
       position: absolute;
@@ -239,6 +300,7 @@
       opacity: 0;
       transition: opacity 0.2s ease;
       z-index: 25;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
       max-width: 330px;
     }
 
@@ -258,6 +320,7 @@
       z-index: 12;
     }
 
+    /* --- BOTTOM DOCK (Dark Wood & Hammered Bronze) --- */
     #bottom-dock {
       background: linear-gradient(180deg, #422b18 0%, #24160b 55%, #170e07 100%);
       border-top: 2px solid #c59b57;
@@ -267,9 +330,16 @@
       gap: 6px;
       z-index: 20;
       flex-shrink: 0;
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 224, 150, 0.2);
     }
 
-    #context-strip { display: flex; align-items: stretch; gap: 6px; min-height: 58px; max-height: 104px; }
+    #context-strip {
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+      min-height: 58px;
+      max-height: 104px;
+    }
 
     #selection-card {
       flex: 0 0 108px;
@@ -283,31 +353,82 @@
       font-size: 0.68rem;
       line-height: 1.25;
       overflow: hidden;
+      box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.6);
     }
 
-    .sel-title { font-weight: 700; color: #ffd87a; font-size: 0.71rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .sel-sub { color: #d1c2a5; font-size: 0.62rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .mini-progress { width: 100%; height: 5px; background: #100b06; border-radius: 3px; overflow: hidden; margin-top: 3px; border: 1px solid #5c4324; }
-    .mini-progress-fill { height: 100%; background: linear-gradient(90deg, #d97706, #facc15); width: 0%; }
+    .sel-title {
+      font-weight: 700;
+      color: #ffd87a;
+      font-size: 0.71rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 
-    #actions-wrap { flex: 1; position: relative; display: flex; min-width: 0; align-items: stretch; gap: 4px; }
-    #actions-row { flex: 1; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; min-width: 0; }
+    .sel-sub {
+      color: #d1c2a5;
+      font-size: 0.62rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 
+    .mini-progress {
+      width: 100%;
+      height: 5px;
+      background: #100b06;
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 3px;
+      border: 1px solid #5c4324;
+    }
+
+    .mini-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #d97706, #facc15);
+      width: 0%;
+    }
+
+    #actions-wrap {
+      flex: 1;
+      position: relative;
+      display: flex;
+      min-width: 0;
+      align-items: stretch;
+      gap: 4px;
+    }
+
+    #actions-row {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    /* Compact vertical-scrolling grid for villager build menu */
     #actions-row.build-scroll-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 4px;
       max-height: 98px;
       overflow-y: auto;
+      overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
       touch-action: pan-y;
+      padding-right: 2px;
       align-content: start;
     }
 
+    #actions-row.build-scroll-grid::-webkit-scrollbar { width: 3px; }
+    #actions-row.build-scroll-grid::-webkit-scrollbar-thumb { background: #c59b57; border-radius: 4px; }
+
+    /* Double-headed arrow indicator (↕) on the right side */
     #scroll-indicator {
       display: none;
       flex: 0 0 22px;
-      background: linear-gradient(180deg, rgba(92, 63, 33, 0.94), rgba(44, 29, 15, 0.98));
+      background: linear-gradient(180deg, rgba(92, 63, 33, 0.94) 0%, rgba(44, 29, 15, 0.98) 100%);
       border: 1px solid #c59b57;
       border-radius: 7px;
       color: #fde68a;
@@ -316,7 +437,9 @@
       align-items: center;
       justify-content: center;
       pointer-events: none;
+      box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.45);
     }
+
     #scroll-indicator.visible { display: flex; }
 
     .cmd-btn {
@@ -333,21 +456,58 @@
       align-items: center;
       text-align: center;
       gap: 1px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 224, 150, 0.22);
       touch-action: manipulation;
     }
 
     .cmd-btn.inline-cmd { min-width: 72px; padding: 4px 7px; }
     .cmd-btn.grid-cmd { min-height: 46px; padding: 3px 2px; width: 100%; }
+
     .cmd-ico { font-size: 0.98rem; line-height: 1; }
-    .cmd-label, .cmd-name { font-size: 0.62rem; font-weight: 700; color: #ffe299; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-    .cmd-cost { font-size: 0.53rem; color: #d8c8a8; line-height: 1; }
+    .cmd-label {
+      font-size: 0.55rem;
+      font-weight: 700;
+      color: #ffe299;
+      line-height: 1.05;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .cmd-btn:active { transform: scale(0.95); border-color: #ffd675; }
     .cmd-btn.active-mode { border-color: #4ade80; background: linear-gradient(180deg, #2b5a36 0%, #183620 100%); }
     .cmd-btn.rally-active { border-color: #facc15; background: linear-gradient(180deg, #6b4e16 0%, #3d2c0b 100%); }
     .cmd-btn.bell-active { border-color: #f97316; background: linear-gradient(180deg, #9a3412 0%, #5c1d09 100%); }
     .cmd-btn.repair-btn { border-color: #38bdf8; background: linear-gradient(180deg, #0369a1 0%, #0c4a6e 100%); }
     .cmd-btn.gate-btn { border-color: #fbbf24; background: linear-gradient(180deg, #92400e 0%, #451a03 100%); }
 
-    #quick-select-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+    .cmd-name {
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: #ffe299;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .cmd-cost {
+      font-size: 0.53rem;
+      color: #d8c8a8;
+      line-height: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    /* 5-Icon Quick-Select Bar */
+    #quick-select-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
 
     .qs-btn {
       position: relative;
@@ -363,11 +523,27 @@
       align-items: center;
       justify-content: center;
       gap: 1px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 224, 150, 0.18);
       touch-action: manipulation;
     }
 
-    .qs-btn.selected-group { border-color: #4ade80; background: linear-gradient(180deg, #275432 0%, #16321d 100%); }
-    .qs-top { font-size: 0.64rem; font-weight: 700; display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+    .qs-btn:active { transform: scale(0.95); }
+    .qs-btn.selected-group {
+      border-color: #4ade80;
+      background: linear-gradient(180deg, #275432 0%, #16321d 100%);
+      box-shadow: 0 0 10px rgba(74, 222, 128, 0.35);
+    }
+
+    .qs-top {
+      font-size: 0.64rem;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
     .qs-ico { font-size: 0.92rem; }
     .qs-count { font-size: 0.62rem; color: #ebd094; font-weight: 700; }
 
@@ -383,15 +559,65 @@
       border-radius: 999px;
       border: 1.5px solid #fef3c7;
       display: none;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
     }
+
     .idle-badge.visible { display: inline-block; }
 
-    #end-modal { position: fixed; inset: 0; background: rgba(8, 6, 4, 0.85); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 60; }
+    /* --- END GAME MODAL --- */
+    #end-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 6, 4, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 60;
+    }
+
     #end-modal.open { display: flex; }
-    .end-box { background: linear-gradient(180deg, #422d1a 0%, #20150c 100%); border: 2px solid #e2b25e; border-radius: 14px; padding: 24px 22px; max-width: 340px; width: 100%; text-align: center; }
+
+    .end-box {
+      background: linear-gradient(180deg, #422d1a 0%, #20150c 100%);
+      border: 2px solid #e2b25e;
+      border-radius: 14px;
+      padding: 24px 22px;
+      max-width: 340px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85);
+    }
+
     .end-box h2 { color: #ffd670; font-size: 1.5rem; margin-bottom: 8px; }
-    .end-box p { font-size: 0.88rem; color: #e6d7b9; margin-bottom: 18px; }
-    .retry-btn { background: linear-gradient(180deg, #e0a32e 0%, #a87114 100%); border: 1px solid #ffe499; color: #1b1106; font-weight: 800; font-size: 0.92rem; padding: 11px 24px; border-radius: 9px; cursor: pointer; }
+    .end-box p { font-size: 0.88rem; color: #e6d7b9; margin-bottom: 18px; line-height: 1.45; }
+
+    .retry-btn {
+      background: linear-gradient(180deg, #e0a32e 0%, #a87114 100%);
+      border: 1px solid #ffe499;
+      color: #1b1106;
+      font-weight: 800;
+      font-size: 0.92rem;
+      padding: 11px 24px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    @media (orientation: landscape) and (max-height: 500px) {
+      #top-bar { min-height: 36px; padding: 2px 8px; }
+      #bottom-dock { padding: 4px 8px 5px; gap: 4px; }
+      #context-strip { min-height: 48px; max-height: 76px; }
+      #actions-row.build-scroll-grid { max-height: 74px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .cmd-btn.grid-cmd { min-height: 36px; }
+      .qs-btn { min-height: 36px; padding: 2px; }
+      .qs-top { flex-direction: row; gap: 3px; }
+      #minimap-wrap { width: 102px; height: 76px; }
+      #zoom-pill { top: 90px; }
+      #sprite-status-bar { top: 42px; }
+      #deselect-fab { width: 52px; height: 52px; font-size: 1.6rem; bottom: 8px; right: 10px; }
+      #rotate-wall-fab { bottom: 68px; right: 10px; width: 52px; height: 38px; font-size: 0.7rem; }
+      .floating-hint { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -399,27 +625,49 @@
     <header id="top-bar">
       <div class="brand-tag">⚔️ AOEM 0.0.0.8</div>
       <div class="resources-row">
-        <div class="res-badge" onclick="onTopResourceTap('food')"><span class="dot dot-food"></span><span id="hud-food">220</span></div>
-        <div class="res-badge" onclick="onTopResourceTap('wood')"><span class="dot dot-wood"></span><span id="hud-wood">220</span></div>
-        <div class="res-badge" onclick="onTopResourceTap('gold')"><span class="dot dot-gold"></span><span id="hud-gold">120</span></div>
-        <div class="res-badge" onclick="onTopResourceTap('stone')"><span class="dot dot-stone"></span><span id="hud-stone">100</span></div>
-        <div class="res-badge res-nonclick"><span class="dot dot-pop"></span><span id="hud-pop">4/5</span></div>
-        <div class="res-badge bell-top" id="top-bell-btn" onclick="toggleGarrisonBell()">🔔</div>
+        <div class="res-badge" title="2× Tap: seleziona raccoglitori Cibo" onclick="onTopResourceTap('food')">
+          <span class="dot dot-food"></span><span id="hud-food">220</span>
+        </div>
+        <div class="res-badge" title="2× Tap: seleziona taglialegna" onclick="onTopResourceTap('wood')">
+          <span class="dot dot-wood"></span><span id="hud-wood">220</span>
+        </div>
+        <div class="res-badge" title="2× Tap: seleziona minatori Oro" onclick="onTopResourceTap('gold')">
+          <span class="dot dot-gold"></span><span id="hud-gold">120</span>
+        </div>
+        <div class="res-badge" title="2× Tap: seleziona minatori Pietra" onclick="onTopResourceTap('stone')">
+          <span class="dot dot-stone"></span><span id="hud-stone">100</span>
+        </div>
+        <div class="res-badge res-nonclick" title="Popolazione">
+          <span class="dot dot-pop"></span><span id="hud-pop">4/5</span>
+        </div>
+        <div class="res-badge bell-top" id="top-bell-btn" title="Campanella Rifugio Villici" onclick="toggleGarrisonBell()">
+          🔔
+        </div>
       </div>
     </header>
 
     <main id="map-stage">
       <canvas id="gameCanvas"></canvas>
+
+      <!-- Non-blocking Sprite Status & Local PNG Loader -->
       <div id="sprite-status-bar">
-        <span id="sprite-status-dot"></span>
+        <span id="sprite-status-dot" title="Stato sprite"></span>
         <span id="sprite-status-text">Sprite: Fallback 2.5D</span>
         <button id="sprite-upload-btn" type="button" onclick="triggerCustomSpriteUpload()">PNG</button>
         <input id="sprite-file-input" type="file" accept="image/png,image/webp,image/jpeg" multiple onchange="handleCustomSpriteFiles(event)" />
       </div>
-      <div id="minimap-wrap"><canvas id="minimapCanvas"></canvas></div>
+
+      <div id="minimap-wrap">
+        <canvas id="minimapCanvas"></canvas>
+      </div>
       <div id="zoom-pill">100%</div>
-      <button id="rotate-wall-fab" onclick="rotateWallPlacement()">↻ 0°</button>
-      <button id="deselect-fab" onclick="deselectAll()">✕</button>
+
+      <!-- Wall 45° Rotation Button -->
+      <button id="rotate-wall-fab" title="Ruota muro di 45°" onclick="rotateWallPlacement()">↻ 0°</button>
+
+      <!-- Large thumb-friendly RED X deselection button -->
+      <button id="deselect-fab" title="Deseleziona" onclick="deselectAll()">✕</button>
+
       <div id="banner-toast"></div>
       <div class="floating-hint">2× Tap risorsa: Squadra · 3× Tap icona: Edifici · 2 dita: Zoom</div>
     </main>
@@ -429,20 +677,45 @@
         <div id="selection-card">
           <div class="sel-title" id="sel-title">Nessuna selezione</div>
           <div class="sel-sub" id="sel-sub">Tocca unità o gruppo</div>
-          <div class="mini-progress" id="sel-prog-wrap" style="display:none;"><div class="mini-progress-fill" id="sel-prog-fill"></div></div>
+          <div class="mini-progress" id="sel-prog-wrap" style="display:none;">
+            <div class="mini-progress-fill" id="sel-prog-fill"></div>
+          </div>
         </div>
         <div id="actions-wrap">
-          <div id="actions-row"><span style="color:#c2b294; font-size:0.7rem;">Seleziona Villici per costruire o un edificio per addestrare.</span></div>
-          <div id="scroll-indicator">↕</div>
+          <div id="actions-row">
+            <span style="color:#c2b294; font-size:0.7rem;">Seleziona Villici per costruire o un edificio per addestrare.</span>
+          </div>
+          <div id="scroll-indicator" title="Scorri su/giù">↕</div>
         </div>
       </div>
 
+      <!-- 5-ICON QUICK-SELECT BAR -->
       <div id="quick-select-bar">
-        <button class="qs-btn" id="qs-villager" onclick="quickSelectCategory('villager')"><span class="idle-badge" id="idle-villager-badge">0</span><span class="qs-top"><span class="qs-ico">🧑‍🌾</span><span>Villici</span></span><span class="qs-count" id="count-villager">0</span></button>
-        <button class="qs-btn" id="qs-infantry" onclick="quickSelectCategory('infantry')"><span class="qs-top"><span class="qs-ico">🛡️</span><span>Fanteria</span></span><span class="qs-count" id="count-infantry">0</span></button>
-        <button class="qs-btn" id="qs-archer" onclick="quickSelectCategory('archer')"><span class="qs-top"><span class="qs-ico">🏹</span><span>Arcieri</span></span><span class="qs-count" id="count-archer">0</span></button>
-        <button class="qs-btn" id="qs-cavalry" onclick="quickSelectCategory('cavalry')"><span class="qs-top"><span class="qs-ico">🐎</span><span>Cavalleria</span></span><span class="qs-count" id="count-cavalry">0</span></button>
-        <button class="qs-btn" id="qs-siege" onclick="quickSelectCategory('siege')"><span class="qs-top"><span class="qs-ico">⚙️</span><span>Assedio</span></span><span class="qs-count" id="count-siege">0</span></button>
+        <button class="qs-btn" id="qs-villager" onclick="quickSelectCategory('villager')">
+          <span class="idle-badge" id="idle-villager-badge">0</span>
+          <span class="qs-top"><span class="qs-ico">🧑‍🌾</span><span>Villici</span></span>
+          <span class="qs-count" id="count-villager">0</span>
+        </button>
+
+        <button class="qs-btn" id="qs-infantry" onclick="quickSelectCategory('infantry')">
+          <span class="qs-top"><span class="qs-ico">🛡️</span><span>Fanteria</span></span>
+          <span class="qs-count" id="count-infantry">0</span>
+        </button>
+
+        <button class="qs-btn" id="qs-archer" onclick="quickSelectCategory('archer')">
+          <span class="qs-top"><span class="qs-ico">🏹</span><span>Arcieri</span></span>
+          <span class="qs-count" id="count-archer">0</span>
+        </button>
+
+        <button class="qs-btn" id="qs-cavalry" onclick="quickSelectCategory('cavalry')">
+          <span class="qs-top"><span class="qs-ico">🐎</span><span>Cavalleria</span></span>
+          <span class="qs-count" id="count-cavalry">0</span>
+        </button>
+
+        <button class="qs-btn" id="qs-siege" onclick="quickSelectCategory('siege')">
+          <span class="qs-top"><span class="qs-ico">⚙️</span><span>Assedio</span></span>
+          <span class="qs-count" id="count-siege">0</span>
+        </button>
       </div>
     </footer>
   </div>
@@ -456,6 +729,15 @@
   </div>
 
   <script>
+    /**
+     * AOEM v0.0.0.8 - Mobile 2.5D Medieval RTS (Fault-Tolerant Edition)
+     * - Safe initialization even if DOMContentLoaded / load has already fired.
+     * - On-screen diagnostic toast for unexpected JS errors.
+     * - Never crashes if external/local sprites are missing or blocked by CORS.
+     * - Safe offscreen procedural 2.5D textures and fallback building renderer.
+     * - Optional local PNG sprite loader to test custom sprites anytime.
+     */
+
     window.addEventListener('error', (ev) => {
       const el = document.getElementById('banner-toast');
       if (el) {
@@ -463,7 +745,2597 @@
         el.classList.add('show');
       }
     });
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const minimapCanvas = document.getElementById('minimapCanvas');
+    const mCtx = minimapCanvas.getContext('2d');
+    const stage = document.getElementById('map-stage');
+
+    const WORLD_W = 2600;
+    const WORLD_H = 2000;
+    const DRAG_THRESHOLD = 14;
+    const MIN_ZOOM = 0.5;
+    const MAX_ZOOM = 2.0;
+
+    const RESOURCE_BAR_COLORS = {
+      food: '#ef4444',
+      wood: '#22c55e',
+      gold: '#facc15',
+      stone: '#9ca3af'
+    };
+
+    const RESOURCE_LABELS = {
+      food: 'Cibo',
+      wood: 'Legno',
+      gold: 'Oro',
+      stone: 'Pietra'
+    };
+
+    const CATEGORY_PRODUCERS = {
+      villager: ['townCenter'],
+      infantry: ['barracks'],
+      archer: ['archeryRange'],
+      cavalry: ['stable'],
+      siege: ['siegeWorkshop']
+    };
+
+    const UNIT_SPECS = {
+      villager: {
+        name: 'Villico', category: 'villager',
+        cost: { food: 50, wood: 0, gold: 0, stone: 0 },
+        trainTime: 4.0, hp: 50, maxHp: 50, speed: 128, radius: 13,
+        dmg: 5, range: 24, cooldown: 1.1, carryMax: 10, gatherRate: 2.9, primaryColor: '#2563eb'
+      },
+      pikeman: {
+        name: 'Picchiere', category: 'infantry',
+        cost: { food: 45, wood: 25, gold: 0, stone: 0 },
+        trainTime: 4.6, hp: 105, maxHp: 105, speed: 130, radius: 14,
+        dmg: 13, range: 34, cooldown: 0.95, bonusVs: { cavalry: 2.0 }, primaryColor: '#0f766e'
+      },
+      swordsman: {
+        name: 'Spada e Scudo', category: 'infantry',
+        cost: { food: 60, wood: 0, gold: 25, stone: 0 },
+        trainTime: 5.2, hp: 155, maxHp: 155, speed: 122, radius: 15,
+        dmg: 17, range: 28, cooldown: 0.9, bonusVs: { pikeman: 1.35, building: 1.35 }, primaryColor: '#1d4ed8'
+      },
+      archer: {
+        name: 'Arciere', category: 'archer',
+        cost: { food: 40, wood: 45, gold: 0, stone: 0 },
+        trainTime: 5.4, hp: 75, maxHp: 75, speed: 124, radius: 13,
+        dmg: 13, range: 170, cooldown: 1.05, bonusVs: { pikeman: 1.75 }, primaryColor: '#0284c7'
+      },
+      cavalry: {
+        name: 'Cavalleria', category: 'cavalry',
+        cost: { food: 80, wood: 0, gold: 40, stone: 0 },
+        trainTime: 6.2, hp: 175, maxHp: 175, speed: 188, radius: 17,
+        dmg: 22, range: 34, cooldown: 0.85, bonusVs: { archer: 1.85, villager: 1.6 }, primaryColor: '#1e40af'
+      },
+      ram: {
+        name: 'Ariete', category: 'siege',
+        cost: { food: 0, wood: 140, gold: 60, stone: 0 },
+        trainTime: 8.5, hp: 260, maxHp: 260, speed: 82, radius: 22,
+        dmg: 52, range: 34, cooldown: 1.5, bonusVs: { building: 2.5 }, primaryColor: '#78350f'
+      },
+      catapult: {
+        name: 'Catapulta', category: 'siege',
+        cost: { food: 0, wood: 150, gold: 90, stone: 0 },
+        trainTime: 9.5, hp: 135, maxHp: 135, speed: 74, radius: 22,
+        dmg: 38, range: 255, cooldown: 2.4, splashRadius: 68, bonusVs: { building: 1.4 }, primaryColor: '#92400e'
+      },
+      trebuchet: {
+        name: 'Trabucco', category: 'siege',
+        cost: { food: 0, wood: 180, gold: 140, stone: 40 },
+        trainTime: 11.0, hp: 170, maxHp: 170, speed: 62, radius: 24,
+        dmg: 75, range: 380, cooldown: 3.1, splashRadius: 42, bonusVs: { building: 2.8 }, primaryColor: '#7c2d12'
+      }
+    };
+
+    const BUILDING_SPECS = {
+      townCenter: {
+        name: 'Centro Cittadino', cost: { food: 0, wood: 0, gold: 0, stone: 0 },
+        buildTime: 1, hp: 1200, maxHp: 1200, radius: 46, popAdd: 5, canRally: true,
+        dropOff: ['food', 'wood', 'gold', 'stone']
+      },
+      house: {
+        name: 'Casa', cost: { food: 0, wood: 30, gold: 0, stone: 0 },
+        buildTime: 3.5, hp: 240, maxHp: 240, radius: 25, popAdd: 5, canRally: false, dropOff: []
+      },
+      mill: {
+        name: 'Mulino', cost: { food: 0, wood: 65, gold: 0, stone: 0 },
+        buildTime: 4.5, hp: 300, maxHp: 300, radius: 28, popAdd: 0, canRally: false, dropOff: ['food']
+      },
+      farm: {
+        name: 'Fattoria', cost: { food: 0, wood: 40, gold: 0, stone: 0 },
+        buildTime: 3.0, hp: 150, maxHp: 150, radius: 26, popAdd: 0, canRally: false, dropOff: []
+      },
+      lumberCamp: {
+        name: 'Falegnameria', cost: { food: 0, wood: 60, gold: 0, stone: 0 },
+        buildTime: 4.0, hp: 280, maxHp: 280, radius: 28, popAdd: 0, canRally: false, dropOff: ['wood']
+      },
+      miningCamp: {
+        name: 'Area Mineraria', cost: { food: 0, wood: 70, gold: 0, stone: 0 },
+        buildTime: 4.0, hp: 300, maxHp: 300, radius: 30, popAdd: 0, canRally: false, dropOff: ['gold', 'stone']
+      },
+      wall: {
+        name: 'Mura Legno', cost: { food: 0, wood: 20, gold: 0, stone: 0 },
+        buildTime: 2.2, hp: 320, maxHp: 320, radius: 22, popAdd: 0, canRally: false, dropOff: []
+      },
+      barracks: {
+        name: 'Caserma', cost: { food: 0, wood: 90, gold: 0, stone: 0 },
+        buildTime: 5.5, hp: 480, maxHp: 480, radius: 34, popAdd: 0, canRally: true, dropOff: []
+      },
+      archeryRange: {
+        name: 'Campo di Tiro', cost: { food: 0, wood: 95, gold: 0, stone: 0 },
+        buildTime: 6.0, hp: 440, maxHp: 440, radius: 34, popAdd: 0, canRally: true, dropOff: []
+      },
+      stable: {
+        name: 'Scuderia', cost: { food: 0, wood: 110, gold: 20, stone: 0 },
+        buildTime: 6.5, hp: 500, maxHp: 500, radius: 36, popAdd: 0, canRally: true, dropOff: []
+      },
+      siegeWorkshop: {
+        name: 'Lab. Assedio', cost: { food: 0, wood: 140, gold: 60, stone: 20 },
+        buildTime: 7.5, hp: 520, maxHp: 520, radius: 38, popAdd: 0, canRally: true, dropOff: []
+      },
+      tower: {
+        name: 'Torre Legno', cost: { food: 0, wood: 55, gold: 0, stone: 0 },
+        buildTime: 5.0, hp: 380, maxHp: 380, radius: 26, popAdd: 0, canRally: false, dropOff: []
+      }
+    };
+
+    /* --- FAULT-TOLERANT SPRITE SYSTEM + PROCEDURAL FALLBACK --- */
+    const proceduralTextures = {};
+    const buildingSpriteAssets = {
+      townCenter: { src: 'watermarked_img_9977642866920049861.png', playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false },
+      house:      { src: 'watermarked_img_18173703918582082472.png', playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false },
+      mill:       { src: 'watermarked_img_7820772090973087711.png', playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false },
+      towerStone: { src: 'watermarked_img_10515903036445569446.png', playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false }
+    };
+
+    let spriteLoadStarted = false;
+
+    function updateSpriteStatusBadge() {
+      const dot = document.getElementById('sprite-status-dot');
+      const txt = document.getElementById('sprite-status-text');
+      if (!dot || !txt) return;
+
+      const entries = Object.values(buildingSpriteAssets);
+      const loadedCount = entries.filter(e => e.loaded).length;
+      const customCount = entries.filter(e => e.loaded && e.custom).length;
+
+      if (loadedCount === entries.length) {
+        dot.classList.add('sprites-ok');
+        txt.textContent = customCount > 0 ? `Sprite: PNG (${customCount} locali)` : 'Sprite: PNG (4/4)';
+      } else if (loadedCount > 0) {
+        dot.classList.add('sprites-ok');
+        txt.textContent = `Sprite: Parziali (${loadedCount}/4) + 2.5D`;
+      } else {
+        dot.classList.remove('sprites-ok');
+        txt.textContent = 'Sprite: Fallback 2.5D';
+      }
+    }
+
+    function safeKeyBackground(img, faction = 'player') {
+      try {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        if (!w || !h || w > 2048 || h > 2048) return null;
+
+        const off = document.createElement('canvas');
+        off.width = w;
+        off.height = h;
+        const oCtx = off.getContext('2d', { willReadFrequently: true });
+        if (!oCtx) return null;
+
+        oCtx.drawImage(img, 0, 0);
+        const imgData = oCtx.getImageData(0, 0, w, h);
+        const data = imgData.data;
+
+        const visited = new Uint8Array(w * h);
+        const queue = new Int32Array(w * h);
+        let qHead = 0, qTail = 0;
+
+        const isBgPixel = (idx) => {
+          const a = data[idx + 3];
+          if (a < 12) return true;
+          const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+          const maxC = Math.max(r, g, b);
+          const minC = Math.min(r, g, b);
+          return minC > 224 && (maxC - minC) < 24;
+        };
+
+        const pushIfBg = (x, y) => {
+          if (x < 0 || y < 0 || x >= w || y >= h) return;
+          const p = y * w + x;
+          if (visited[p]) return;
+          if (isBgPixel(p * 4)) {
+            visited[p] = 1;
+            queue[qTail++] = p;
+          }
+        };
+
+        for (let x = 0; x < w; x++) {
+          pushIfBg(x, 0);
+          pushIfBg(x, h - 1);
+        }
+        for (let y = 0; y < h; y++) {
+          pushIfBg(0, y);
+          pushIfBg(w - 1, y);
+        }
+
+        while (qHead < qTail) {
+          const p = queue[qHead++];
+          const x = p % w;
+          const y = (p - x) / w;
+          pushIfBg(x + 1, y);
+          pushIfBg(x - 1, y);
+          pushIfBg(x, y + 1);
+          pushIfBg(x, y - 1);
+        }
+
+        for (let p = 0; p < w * h; p++) {
+          const idx = p * 4;
+          if (visited[p]) {
+            data[idx + 3] = 0;
+            continue;
+          }
+          const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+          if (r > 236 && g > 236 && b > 232) {
+            const nearBg =
+              (p % w > 0 && visited[p - 1]) ||
+              (p % w < w - 1 && visited[p + 1]) ||
+              (p >= w && visited[p - w]) ||
+              (p < w * (h - 1) && visited[p + w]);
+            if (nearBg) data[idx + 3] = Math.round(data[idx + 3] * 0.25);
+          }
+
+          if (faction === 'enemy' && data[idx + 3] > 0) {
+            const isBlueBanner = b > r + 28 && b > g + 12;
+            if (isBlueBanner) {
+              data[idx] = Math.min(255, Math.round(r * 0.5 + b * 0.85));
+              data[idx + 1] = Math.round(g * 0.45);
+              data[idx + 2] = Math.round(b * 0.35);
+            } else {
+              data[idx] = Math.min(255, Math.round(r * 1.07));
+              data[idx + 2] = Math.round(b * 0.88);
+            }
+          }
+        }
+
+        oCtx.putImageData(imgData, 0, 0);
+        return off;
+      } catch (_err) {
+        return null;
+      }
+    }
+
+    function applyLoadedImageToAsset(key, img, isCustom = false) {
+      const entry = buildingSpriteAssets[key];
+      if (!entry) return;
+      try {
+        const playerClean = safeKeyBackground(img, 'player');
+        const enemyClean = safeKeyBackground(img, 'enemy');
+        entry.playerClean = playerClean;
+        entry.enemyClean = enemyClean;
+        entry.loaded = Boolean(playerClean || enemyClean);
+        entry.failed = !entry.loaded;
+        entry.custom = isCustom;
+      } catch (_err) {
+        entry.loaded = false;
+        entry.failed = true;
+      }
+      updateSpriteStatusBadge();
+    }
+
+    function loadBuildingSpriteAssets() {
+      if (spriteLoadStarted) return;
+      spriteLoadStarted = true;
+      updateSpriteStatusBadge();
+
+      const isFileProtocol = window.location && window.location.protocol === 'file:';
+      if (isFileProtocol) return;
+
+      for (const [key, entry] of Object.entries(buildingSpriteAssets)) {
+        try {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.decoding = 'async';
+          img.onload = () => applyLoadedImageToAsset(key, img, false);
+          img.onerror = () => {
+            entry.failed = true;
+            entry.loaded = false;
+            updateSpriteStatusBadge();
+          };
+          img.src = entry.src;
+        } catch (_err) {
+          entry.failed = true;
+          entry.loaded = false;
+        }
+      }
+    }
+
+    function triggerCustomSpriteUpload() {
+      const input = document.getElementById('sprite-file-input');
+      if (input) input.click();
+    }
+
+    function handleCustomSpriteFiles(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      const keys = Object.keys(buildingSpriteAssets);
+      files.forEach((file, idx) => {
+        const lower = file.name.toLowerCase();
+        let matchedKey = keys[idx % keys.length];
+        if (lower.includes('town') || lower.includes('centro') || lower.includes('tc')) matchedKey = 'townCenter';
+        else if (lower.includes('house') || lower.includes('casa')) matchedKey = 'house';
+        else if (lower.includes('mill') || lower.includes('mulino')) matchedKey = 'mill';
+        else if (lower.includes('tower') || lower.includes('torre')) matchedKey = 'towerStone';
+
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          applyLoadedImageToAsset(matchedKey, img, true);
+          URL.revokeObjectURL(url);
+          showBanner(`Sprite ${matchedKey} caricato!`);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          showBanner('Impossibile leggere il file PNG.');
+        };
+        img.src = url;
+      });
+      event.target.value = '';
+    }
+
+    function getBuildingSprite(ent) {
+      if (!ent || ent.kind !== 'building') return null;
+      let key = null;
+      if (ent.type === 'townCenter') key = 'townCenter';
+      else if (ent.type === 'house') key = 'house';
+      else if (ent.type === 'mill') key = 'mill';
+      else if (ent.type === 'tower' && ent.tier === 'stone') key = 'towerStone';
+      if (!key) return null;
+
+      const asset = buildingSpriteAssets[key];
+      if (!asset || !asset.loaded) return null;
+      return ent.faction === 'enemy' ? (asset.enemyClean || asset.playerClean) : (asset.playerClean || asset.enemyClean);
+    }
+
+    function buildProceduralTextures() {
+      try {
+        const grassC = document.createElement('canvas');
+        grassC.width = 160; grassC.height = 160;
+        const gCtx = grassC.getContext('2d');
+        gCtx.fillStyle = '#537c34';
+        gCtx.fillRect(0, 0, 160, 160);
+        for (let i = 0; i < 620; i++) {
+          const x = Math.random() * 160;
+          const y = Math.random() * 160;
+          gCtx.fillStyle = i % 4 === 0 ? 'rgba(128, 174, 72, 0.25)'
+            : i % 4 === 1 ? 'rgba(46, 80, 26, 0.28)'
+            : i % 4 === 2 ? 'rgba(154, 134, 76, 0.16)'
+            : 'rgba(102, 146, 54, 0.2)';
+          gCtx.fillRect(x, y, 2 + Math.random() * 2.5, 1.5);
+        }
+        proceduralTextures.grassPattern = ctx.createPattern(grassC, 'repeat');
+
+        const treeC = document.createElement('canvas');
+        treeC.width = 68; treeC.height = 76;
+        const tCtx = treeC.getContext('2d');
+        tCtx.translate(34, 62);
+        tCtx.fillStyle = '#3b2312'; tCtx.fillRect(-5, -10, 10, 18);
+        tCtx.fillStyle = '#6b4226'; tCtx.fillRect(-5, -10, 3.5, 18);
+        const layers = [
+          { y: -16, w: 26, h: 33, dark: '#143316', mid: '#205222', hi: '#3a7a34' },
+          { y: -28, w: 21, h: 29, dark: '#183e1a', mid: '#2a662a', hi: '#4a913f' },
+          { y: -40, w: 15, h: 23, dark: '#1d4b1e', mid: '#367a32', hi: '#61ab4e' }
+        ];
+        for (const l of layers) {
+          tCtx.fillStyle = l.dark;
+          tCtx.beginPath(); tCtx.moveTo(0, l.y - l.h); tCtx.lineTo(l.w, l.y); tCtx.lineTo(-l.w, l.y); tCtx.closePath(); tCtx.fill();
+          tCtx.fillStyle = l.mid;
+          tCtx.beginPath(); tCtx.moveTo(0, l.y - l.h); tCtx.lineTo(l.w * 0.42, l.y); tCtx.lineTo(-l.w * 0.9, l.y); tCtx.closePath(); tCtx.fill();
+          tCtx.fillStyle = l.hi;
+          tCtx.beginPath(); tCtx.moveTo(0, l.y - l.h); tCtx.lineTo(-1, l.y - l.h * 0.35); tCtx.lineTo(-l.w * 0.68, l.y - 3); tCtx.closePath(); tCtx.fill();
+        }
+        proceduralTextures.tree = treeC;
+
+        const woodC = document.createElement('canvas');
+        woodC.width = 32; woodC.height = 32;
+        const wCtx = woodC.getContext('2d');
+        wCtx.fillStyle = '#75441b';
+        wCtx.fillRect(0, 0, 32, 32);
+        wCtx.strokeStyle = 'rgba(36, 18, 6, 0.35)';
+        wCtx.lineWidth = 1;
+        for (let i = 0; i < 32; i += 4) {
+          wCtx.beginPath(); wCtx.moveTo(i, 0); wCtx.lineTo(i, 32); wCtx.stroke();
+        }
+        proceduralTextures.woodPattern = ctx.createPattern(woodC, 'repeat');
+
+        const roofC = document.createElement('canvas');
+        roofC.width = 24; roofC.height = 24;
+        const rCtx = roofC.getContext('2d');
+        rCtx.fillStyle = '#6c5a46';
+        rCtx.fillRect(0, 0, 24, 24);
+        rCtx.strokeStyle = 'rgba(30, 22, 14, 0.4)';
+        rCtx.lineWidth = 1;
+        for (let y = 0; y < 24; y += 6) {
+          rCtx.beginPath(); rCtx.moveTo(0, y); rCtx.lineTo(24, y); rCtx.stroke();
+          for (let x = (y % 12 === 0 ? 0 : 4); x < 24; x += 8) {
+            rCtx.beginPath(); rCtx.moveTo(x, y); rCtx.lineTo(x, y + 6); rCtx.stroke();
+          }
+        }
+        proceduralTextures.roofPattern = ctx.createPattern(roofC, 'repeat');
+      } catch (_err) {
+        proceduralTextures.grassPattern = null;
+        proceduralTextures.tree = null;
+        proceduralTextures.woodPattern = null;
+        proceduralTextures.roofPattern = null;
+      }
+    }
+
+    let state = {
+      running: true,
+      time: 0,
+      resources: { food: 220, wood: 220, gold: 120, stone: 100 },
+      enemyResources: { food: 240, wood: 240, gold: 120, stone: 100 },
+      camX: 0,
+      camY: 0,
+      zoom: 1.0,
+      entities: [],
+      nodes: [],
+      effects: [],
+      projectiles: [],
+      grassTufts: [],
+      terrainPatches: [],
+      wildFlowers: [],
+      pebbles: [],
+      clouds: [],
+      selectedIds: [],
+      activeQuickGroup: null,
+      quickTapTracker: { group: null, count: 0, time: 0 },
+      hudResTapTracker: { type: null, time: 0 },
+      buildPlacementType: null,
+      wallPlacementAngle: 0,
+      rallyModeBuildingIds: [],
+      garrisonActive: false,
+      pointerWorld: { x: 400, y: 300 },
+      activePointers: new Map(),
+      pinch: { active: false, startDist: 0, startZoom: 1.0 },
+      drag: {
+        active: false, pointerId: null,
+        startClientX: 0, startClientY: 0,
+        startCamX: 0, startCamY: 0, movedDist: 0
+      },
+      enemyThinkTimer: 2.0,
+      enemyAttackTimer: 38.0,
+      nextId: 1,
+      lastTs: 0
+    };
+
+    let toastTimer = null;
+    function showBanner(msg) {
+      const el = document.getElementById('banner-toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
+    }
+
+    function updateZoomPill() {
+      const pill = document.getElementById('zoom-pill');
+      if (pill) pill.textContent = Math.round(state.zoom * 100) + '%';
+    }
+
+    function screenToWorld(sx, sy) {
+      return {
+        x: state.camX + sx / state.zoom,
+        y: state.camY + sy / state.zoom
+      };
+    }
+
+    function resizeView() {
+      canvas.width = Math.max(1, stage.clientWidth || window.innerWidth);
+      canvas.height = Math.max(1, stage.clientHeight || (window.innerHeight - 160));
+      minimapCanvas.width = Math.max(1, minimapCanvas.clientWidth || 114);
+      minimapCanvas.height = Math.max(1, minimapCanvas.clientHeight || 86);
+      clampCamera();
+    }
+
+    function clampCamera() {
+      const viewW = canvas.width / state.zoom;
+      const viewH = canvas.height / state.zoom;
+      if (viewW >= WORLD_W) state.camX = (WORLD_W - viewW) / 2;
+      else state.camX = Math.max(0, Math.min(WORLD_W - viewW, state.camX));
+      if (viewH >= WORLD_H) state.camY = (WORLD_H - viewH) / 2;
+      else state.camY = Math.max(0, Math.min(WORLD_H - viewH, state.camY));
+    }
+
+    function applyZoomAtScreenPoint(newZoom, screenX, screenY) {
+      const clamped = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, newZoom));
+      const before = screenToWorld(screenX, screenY);
+      state.zoom = clamped;
+      state.camX = before.x - screenX / state.zoom;
+      state.camY = before.y - screenY / state.zoom;
+      clampCamera();
+      updateZoomPill();
+    }
+
+    function rotateWallPlacement() {
+      state.wallPlacementAngle = (state.wallPlacementAngle + 45) % 180;
+      const btn = document.getElementById('rotate-wall-fab');
+      if (btn) btn.textContent = `↻ ${state.wallPlacementAngle}°`;
+      showBanner(`Inclinazione mura: ${state.wallPlacementAngle}°`);
+    }
+
+    function onTopResourceTap(resType) {
+      if (!state.running) return;
+      const now = Date.now();
+      const isDoubleTap =
+        state.hudResTapTracker.type === resType &&
+        (now - state.hudResTapTracker.time) <= 420;
+      state.hudResTapTracker = { type: resType, time: now };
+      if (!isDoubleTap) return;
+
+      const workers = state.entities.filter(
+        e => e.faction === 'player' &&
+             e.type === 'villager' &&
+             e.state !== 'garrisoned' &&
+             (e.state === 'gather' || e.state === 'return') &&
+             (e.lastResourceType === resType || e.carryType === resType)
+      );
+
+      if (workers.length > 0) {
+        state.selectedIds = workers.map(w => w.id);
+        state.activeQuickGroup = 'villager';
+        state.buildPlacementType = null;
+        state.rallyModeBuildingIds = [];
+        const avgX = workers.reduce((s, w) => s + w.x, 0) / workers.length;
+        const avgY = workers.reduce((s, w) => s + w.y, 0) / workers.length;
+        centerCameraOn(avgX, avgY);
+        addRing(avgX, avgY, RESOURCE_BAR_COLORS[resType] || '#4ade80');
+        showBanner(`Selezionati ${workers.length} Villici su ${RESOURCE_LABELS[resType]}!`);
+        refreshUI();
+      } else {
+        showBanner(`Nessun Villico sta raccogliendo ${RESOURCE_LABELS[resType]}.`);
+      }
+    }
+
+    function getPopStats(faction = 'player') {
+      let cur = 0;
+      let cap = 0;
+      for (const e of state.entities) {
+        if (e.faction === faction) {
+          if (e.kind === 'unit') cur++;
+          if (e.kind === 'building' && e.built) cap += BUILDING_SPECS[e.type]?.popAdd || 0;
+        }
+      }
+      if (faction === 'enemy') cap = Math.max(cap, 10);
+      return { cur, cap };
+    }
+
+    function makeUnit(faction, type, x, y) {
+      const spec = UNIT_SPECS[type];
+      const u = {
+        id: state.nextId++,
+        faction, kind: 'unit', type, name: spec.name, category: spec.category,
+        x, y, facing: 1, animPhase: Math.random() * Math.PI * 2, isMoving: false,
+        hp: spec.hp, maxHp: spec.maxHp, speed: spec.speed, radius: spec.radius,
+        dmg: spec.dmg, range: spec.range, cooldown: spec.cooldown, attackTimer: 0,
+        state: 'idle', tx: x, ty: y, targetEntityId: null, targetNodeId: null,
+        lastResourceType: null, carryType: null, carryAmount: 0,
+        preGarrisonNodeId: null, preGarrisonResType: null, preRepairTask: null,
+        stuckTimer: 0, lastCheckX: x, lastCheckY: y, dustTimer: 0
+      };
+      state.entities.push(u);
+      return u;
+    }
+
+    function makeBuilding(faction, type, x, y, built = true, angle = 0) {
+      const spec = BUILDING_SPECS[type];
+      const b = {
+        id: state.nextId++,
+        faction, kind: 'building', type, name: spec.name,
+        x, y, angle: type === 'wall' ? angle : 0,
+        hp: built ? spec.hp : 25, maxHp: spec.maxHp, radius: spec.radius,
+        built, buildProgress: built ? 1 : 0.05, buildTime: spec.buildTime,
+        queue: [], rallyPoint: null, garrisonedIds: [], arrowTimer: 0,
+        tier: (type === 'wall' || type === 'tower') ? 'wood' : 'base',
+        isGate: false,
+        gateOpen: false
+      };
+      state.entities.push(b);
+      if (type === 'farm' && built) attachFarmNode(b);
+      return b;
+    }
+
+    function attachFarmNode(farmBuilding) {
+      if (farmBuilding.farmNodeId) return;
+      const node = {
+        id: state.nextId++,
+        type: 'food', isFarm: true, farmBuildingId: farmBuilding.id,
+        x: farmBuilding.x, y: farmBuilding.y, radius: 22,
+        amount: 450, maxAmount: 450
+      };
+      farmBuilding.farmNodeId = node.id;
+      state.nodes.push(node);
+    }
+
+    function spawnNodes(type, cx, cy, count, radiusSpread) {
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + Math.random() * 0.55;
+        const dist = 26 + Math.random() * radiusSpread;
+        const x = Math.max(58, Math.min(WORLD_W - 58, cx + Math.cos(ang) * dist));
+        const y = Math.max(58, Math.min(WORLD_H - 58, cy + Math.sin(ang) * dist));
+        const amt = type === 'gold' ? 300 : type === 'stone' ? 300 : type === 'food' ? 220 : 180;
+        state.nodes.push({
+          id: state.nextId++,
+          type, isFarm: false, x, y,
+          radius: type === 'wood' ? 18 : 20, amount: amt, maxAmount: amt
+        });
+      }
+    }
+
+    function generateWorldAtmosphere() {
+      state.grassTufts = [];
+      state.terrainPatches = [];
+      state.wildFlowers = [];
+      state.pebbles = [];
+      state.clouds = [];
+
+      for (let i = 0; i < 120; i++) {
+        state.terrainPatches.push({
+          x: Math.random() * WORLD_W, y: Math.random() * WORLD_H,
+          rx: 60 + Math.random() * 140, ry: 34 + Math.random() * 82,
+          color: i % 3 === 0 ? 'rgba(138, 114, 68, 0.24)' :
+                 i % 3 === 1 ? 'rgba(104, 152, 62, 0.26)' :
+                               'rgba(48, 86, 28, 0.24)'
+        });
+      }
+      for (let i = 0; i < 440; i++) {
+        state.grassTufts.push({
+          x: Math.random() * (WORLD_W - 40) + 20, y: Math.random() * (WORLD_H - 40) + 20,
+          size: 3 + Math.random() * 5, tone: Math.random() > 0.45 ? '#6ba144' : '#35611f'
+        });
+      }
+      const flowerColors = ['#fef08a', '#f8fafc', '#fed7aa'];
+      for (let i = 0; i < 100; i++) {
+        state.wildFlowers.push({
+          x: Math.random() * (WORLD_W - 60) + 30, y: Math.random() * (WORLD_H - 60) + 30,
+          color: flowerColors[i % flowerColors.length]
+        });
+      }
+      for (let i = 0; i < 70; i++) {
+        state.pebbles.push({
+          x: Math.random() * (WORLD_W - 60) + 30, y: Math.random() * (WORLD_H - 60) + 30,
+          rx: 3 + Math.random() * 5, ry: 2 + Math.random() * 3
+        });
+      }
+      for (let i = 0; i < 7; i++) {
+        state.clouds.push({
+          x: Math.random() * WORLD_W, y: Math.random() * WORLD_H,
+          rx: 180 + Math.random() * 140, ry: 90 + Math.random() * 75,
+          speed: 10 + Math.random() * 10
+        });
+      }
+    }
+
+    function initMatch() {
+      document.getElementById('end-modal').classList.remove('open');
+      state.running = true;
+      state.resources = { food: 220, wood: 220, gold: 120, stone: 100 };
+      state.enemyResources = { food: 240, wood: 240, gold: 120, stone: 100 };
+      state.zoom = 1.0;
+      state.entities = [];
+      state.nodes = [];
+      state.effects = [];
+      state.projectiles = [];
+      state.selectedIds = [];
+      state.activeQuickGroup = null;
+      state.quickTapTracker = { group: null, count: 0, time: 0 };
+      state.hudResTapTracker = { type: null, time: 0 };
+      state.buildPlacementType = null;
+      state.wallPlacementAngle = 0;
+      state.rallyModeBuildingIds = [];
+      state.garrisonActive = false;
+      state.nextId = 1;
+      state.enemyThinkTimer = 2.0;
+      state.enemyAttackTimer = 38.0;
+      state.activePointers.clear();
+      state.pinch.active = false;
+      state.drag.active = false;
+
+      buildProceduralTextures();
+      loadBuildingSpriteAssets();
+      generateWorldAtmosphere();
+
+      const tc = makeBuilding('player', 'townCenter', 340, 320, true);
+      const v1 = makeUnit('player', 'villager', 270, 420);
+      const v2 = makeUnit('player', 'villager', 340, 440);
+      const v3 = makeUnit('player', 'villager', 410, 420);
+      makeUnit('player', 'swordsman', 490, 380);
+
+      spawnNodes('food', 560, 260, 6, 48);
+      spawnNodes('wood', 155, 190, 9, 75);
+      spawnNodes('wood', 180, 600, 8, 70);
+      spawnNodes('gold', 580, 520, 5, 42);
+      spawnNodes('stone', 430, 145, 4, 38);
+
+      const foodNode = nearestResource('food', tc.x, tc.y, 600);
+      const woodNode = nearestResource('wood', tc.x, tc.y, 600);
+      if (foodNode) { v1.state = 'gather'; v1.targetNodeId = foodNode.id; v1.lastResourceType = 'food'; }
+      if (woodNode) { v2.state = 'gather'; v2.targetNodeId = woodNode.id; v2.lastResourceType = 'wood'; }
+      v3.state = 'idle';
+
+      spawnNodes('gold', 1300, 1000, 6, 55);
+      spawnNodes('stone', 1120, 1180, 5, 48);
+      spawnNodes('wood', 960, 480, 11, 88);
+      spawnNodes('wood', 1620, 1420, 11, 88);
+      spawnNodes('food', 920, 1120, 6, 48);
+      spawnNodes('food', 1680, 580, 6, 48);
+      spawnNodes('stone', 1750, 860, 5, 46);
+      spawnNodes('gold', 680, 1480, 5, 45);
+      spawnNodes('wood', 460, 1380, 9, 72);
+      spawnNodes('wood', 2100, 460, 9, 72);
+
+      const enemyTC = makeBuilding('enemy', 'townCenter', 2220, 1660, true);
+      const ev1 = makeUnit('enemy', 'villager', 2140, 1580);
+      const ev2 = makeUnit('enemy', 'villager', 2280, 1580);
+      const ev3 = makeUnit('enemy', 'villager', 2140, 1740);
+      const ev4 = makeUnit('enemy', 'villager', 2280, 1740);
+      makeUnit('enemy', 'pikeman', 2060, 1620);
+      makeUnit('enemy', 'swordsman', 2060, 1690);
+
+      spawnNodes('food', 1980, 1780, 6, 48);
+      spawnNodes('wood', 2430, 1480, 9, 75);
+      spawnNodes('gold', 1960, 1450, 5, 42);
+      spawnNodes('stone', 2280, 1860, 4, 38);
+
+      const eFood = nearestResource('food', enemyTC.x, enemyTC.y, 600);
+      const eWood = nearestResource('wood', enemyTC.x, enemyTC.y, 600);
+      const eGold = nearestResource('gold', enemyTC.x, enemyTC.y, 600);
+      const eStone = nearestResource('stone', enemyTC.x, enemyTC.y, 600);
+      if (eFood) { ev1.state = 'gather'; ev1.targetNodeId = eFood.id; ev1.lastResourceType = 'food'; }
+      if (eWood) { ev2.state = 'gather'; ev2.targetNodeId = eWood.id; ev2.lastResourceType = 'wood'; }
+      if (eGold) { ev3.state = 'gather'; ev3.targetNodeId = eGold.id; ev3.lastResourceType = 'gold'; }
+      if (eStone) { ev4.state = 'gather'; ev4.targetNodeId = eStone.id; ev4.lastResourceType = 'stone'; }
+
+      resizeView();
+      state.camX = tc.x - (canvas.width / state.zoom) * 0.45;
+      state.camY = tc.y - (canvas.height / state.zoom) * 0.45;
+      clampCamera();
+      updateZoomPill();
+      refreshUI();
+    }
+
+    function getEntity(id) { return state.entities.find(e => e.id === id); }
+    function getNode(id) { return state.nodes.find(n => n.id === id); }
+
+    function nearestDropOff(faction, resourceType, x, y) {
+      let best = null, bestD = Infinity;
+      for (const e of state.entities) {
+        if (e.faction === faction && e.kind === 'building' && e.built) {
+          const drops = BUILDING_SPECS[e.type]?.dropOff || [];
+          if (drops.includes(resourceType)) {
+            const d = Math.hypot(e.x - x, e.y - y);
+            if (d < bestD) { bestD = d; best = e; }
+          }
+        }
+      }
+      return best;
+    }
+
+    function nearestResource(type, refX, refY, maxDist = 1800) {
+      let best = null, bestD = maxDist;
+      for (const n of state.nodes) {
+        if (n.type === type && n.amount > 0) {
+          const d = Math.hypot(n.x - refX, n.y - refY);
+          if (d < bestD) { bestD = d; best = n; }
+        }
+      }
+      return best;
+    }
+
+    function nearestResourceAny(types, refX, refY, maxDist = 420) {
+      let best = null, bestD = maxDist;
+      for (const n of state.nodes) {
+        if (types.includes(n.type) && n.amount > 0) {
+          const d = Math.hypot(n.x - refX, n.y - refY);
+          if (d < bestD) { bestD = d; best = n; }
+        }
+      }
+      return best;
+    }
+
+    function computeDamage(attacker, target) {
+      let dmg = attacker.dmg;
+      const spec = UNIT_SPECS[attacker.type];
+      if (spec && spec.bonusVs) {
+        if (target.kind === 'building' && spec.bonusVs.building) dmg *= spec.bonusVs.building;
+        else if (target.kind === 'unit') {
+          if (spec.bonusVs[target.type]) dmg *= spec.bonusVs[target.type];
+          else if (spec.bonusVs[target.category]) dmg *= spec.bonusVs[target.category];
+        }
+      }
+      return dmg;
+    }
+
+    function callRepairVillager() {
+      const selected = state.selectedIds.map(getEntity).filter(Boolean);
+      const b = selected.find(e => e.faction === 'player' && e.kind === 'building' && e.built && e.hp < e.maxHp);
+      if (!b) return;
+
+      const candidates = state.entities.filter(
+        e => e.faction === 'player' && e.type === 'villager' && e.state !== 'garrisoned' &&
+             !(e.state === 'repair' && e.targetEntityId === b.id)
+      );
+      if (candidates.length === 0) { showBanner('Nessun altro Villico disponibile per riparare.'); return; }
+      candidates.sort((a, c) => Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(c.x - b.x, c.y - b.y));
+      const v = candidates[0];
+
+      if (v.state === 'gather' || v.state === 'return') v.preRepairTask = { state: 'gather', nodeId: v.targetNodeId, resType: v.lastResourceType };
+      else if (v.state === 'build') v.preRepairTask = { state: 'build', targetEntityId: v.targetEntityId };
+      else if (v.state === 'move') v.preRepairTask = { state: 'move', tx: v.tx, ty: v.ty };
+      else v.preRepairTask = { state: 'idle' };
+
+      v.state = 'repair';
+      v.targetEntityId = b.id;
+      addRing(b.x, b.y, '#38bdf8');
+      showBanner(`🔧 Villico inviato a riparare ${b.name}`);
+      refreshUI();
+    }
+
+    function resumePreRepairTask(v) {
+      const prev = v.preRepairTask;
+      v.preRepairTask = null;
+      if (!prev || prev.state === 'idle') { v.state = 'idle'; return; }
+      if (prev.state === 'gather') {
+        const node = prev.nodeId ? getNode(prev.nodeId) : null;
+        if (node && node.amount > 0) { v.state = 'gather'; v.targetNodeId = node.id; v.lastResourceType = node.type; return; }
+        if (prev.resType) {
+          const next = nearestResource(prev.resType, v.x, v.y, 1800);
+          if (next) { v.state = 'gather'; v.targetNodeId = next.id; v.lastResourceType = next.type; return; }
+        }
+        v.state = 'idle';
+      } else if (prev.state === 'build') {
+        const b = getEntity(prev.targetEntityId);
+        if (b && !b.built) { v.state = 'build'; v.targetEntityId = b.id; } else v.state = 'idle';
+      } else if (prev.state === 'move') {
+        v.state = 'move'; v.tx = prev.tx; v.ty = prev.ty;
+      } else { v.state = 'idle'; }
+    }
+
+    function assignPostBuildTask(villager, finishedBuilding) {
+      let nearestSite = null, bestDist = 420;
+      for (const e of state.entities) {
+        if (e.faction === villager.faction && e.kind === 'building' && !e.built) {
+          const d = Math.hypot(e.x - villager.x, e.y - villager.y);
+          if (d < bestDist) { bestDist = d; nearestSite = e; }
+        }
+      }
+      if (nearestSite) { villager.state = 'build'; villager.targetEntityId = nearestSite.id; return; }
+
+      if (finishedBuilding.type === 'farm' && finishedBuilding.farmNodeId) {
+        const fNode = getNode(finishedBuilding.farmNodeId);
+        if (fNode && fNode.amount > 0) { villager.state = 'gather'; villager.targetNodeId = fNode.id; villager.lastResourceType = 'food'; return; }
+      }
+
+      const dropTypes = BUILDING_SPECS[finishedBuilding.type]?.dropOff || [];
+      if (dropTypes.length > 0 && finishedBuilding.type !== 'townCenter') {
+        const resNode = nearestResourceAny(dropTypes, finishedBuilding.x, finishedBuilding.y, 500);
+        if (resNode) { villager.state = 'gather'; villager.targetNodeId = resNode.id; villager.lastResourceType = resNode.type; return; }
+      }
+      villager.state = 'idle';
+    }
+
+    function convertSelectedWallToGate() {
+      const selected = state.selectedIds.map(getEntity).filter(Boolean);
+      const wall = selected.find(e => e.faction === 'player' && e.type === 'wall' && e.built && !e.isGate);
+      if (!wall) return;
+      const cost = { food: 0, wood: 15, gold: 0, stone: 0 };
+      if (!canAfford(state.resources, cost)) { showBanner('Servono 15 Legno per creare la Porta!'); return; }
+      spendCost(state.resources, cost);
+      wall.isGate = true;
+      wall.name = wall.tier === 'stone' ? 'Porta Pietra' : 'Porta Legno';
+      addRing(wall.x, wall.y, '#fbbf24');
+      showBanner('🚪 Porta installata! Si apre per i tuoi alleati.');
+      refreshUI();
+    }
+
+    function upgradeSelectedWall() {
+      const selected = state.selectedIds.map(getEntity).filter(Boolean);
+      const wall = selected.find(e => e.faction === 'player' && e.type === 'wall' && e.built && e.tier === 'wood');
+      if (!wall) return;
+      const cost = { food: 0, wood: 0, gold: 0, stone: 35 };
+      if (!canAfford(state.resources, cost)) { showBanner('Servono 35 Pietra per potenziare a Pietra!'); return; }
+      spendCost(state.resources, cost);
+      wall.tier = 'stone';
+      wall.name = wall.isGate ? 'Porta Pietra' : 'Mura Pietra';
+      wall.maxHp = 750;
+      wall.hp = 750;
+      addRing(wall.x, wall.y, '#d1d5db');
+      showBanner(wall.isGate ? 'Porta potenziata a Pietra!' : 'Mura potenziate a Pietra!');
+      refreshUI();
+    }
+
+    function upgradeSelectedTower() {
+      const selected = state.selectedIds.map(getEntity).filter(Boolean);
+      const tower = selected.find(e => e.faction === 'player' && e.type === 'tower' && e.built && e.tier === 'wood');
+      if (!tower) return;
+      const cost = { food: 0, wood: 0, gold: 0, stone: 65 };
+      if (!canAfford(state.resources, cost)) { showBanner('Servono 65 Pietra per Torre di Pietra!'); return; }
+      spendCost(state.resources, cost);
+      tower.tier = 'stone';
+      tower.name = 'Torre Pietra';
+      tower.maxHp = 720;
+      tower.hp = 720;
+      addRing(tower.x, tower.y, '#e5e7eb');
+      showBanner('Torre potenziata a Pietra!');
+      refreshUI();
+    }
+
+    function toggleGarrisonBell() {
+      const tc = state.entities.find(e => e.faction === 'player' && e.type === 'townCenter' && e.built);
+      if (!tc) return;
+
+      if (!state.garrisonActive) {
+        state.garrisonActive = true;
+        const villagers = state.entities.filter(e => e.faction === 'player' && e.type === 'villager' && e.state !== 'garrisoned');
+        for (const v of villagers) {
+          if (v.state === 'gather' || v.state === 'return') {
+            v.preGarrisonNodeId = v.targetNodeId;
+            v.preGarrisonResType = v.lastResourceType;
+          } else { v.preGarrisonNodeId = null; v.preGarrisonResType = null; }
+          v.state = 'garrisoning';
+          v.targetEntityId = tc.id;
+        }
+        addRing(tc.x, tc.y, '#f97316');
+        showBanner('🔔 Campanella! I Villici corrono al riparo.');
+      } else {
+        state.garrisonActive = false;
+        const ids = tc.garrisonedIds.slice();
+        tc.garrisonedIds = [];
+        ids.forEach((id, idx) => {
+          const v = getEntity(id);
+          if (!v) return;
+          const ang = (Math.PI * 2 * idx) / Math.max(1, ids.length);
+          v.x = tc.x + Math.cos(ang) * (tc.radius + 22);
+          v.y = tc.y + Math.sin(ang) * (tc.radius + 22);
+          v.targetEntityId = null;
+
+          const prevNode = v.preGarrisonNodeId ? getNode(v.preGarrisonNodeId) : null;
+          if (prevNode && prevNode.amount > 0) {
+            v.state = 'gather'; v.targetNodeId = prevNode.id; v.lastResourceType = prevNode.type;
+          } else if (v.preGarrisonResType) {
+            const nextNode = nearestResource(v.preGarrisonResType, tc.x, tc.y, 1800);
+            if (nextNode) { v.state = 'gather'; v.targetNodeId = nextNode.id; v.lastResourceType = nextNode.type; }
+            else v.state = 'idle';
+          } else v.state = 'idle';
+        });
+        addRing(tc.x, tc.y, '#4ade80');
+        showBanner('🔔 Villici usciti: tornano al lavoro!');
+      }
+      refreshUI();
+    }
+
+    function deselectAll() {
+      state.selectedIds = [];
+      state.activeQuickGroup = null;
+      state.buildPlacementType = null;
+      state.rallyModeBuildingIds = [];
+      refreshUI();
+    }
+
+    function quickSelectCategory(category) {
+      if (!state.running) return;
+      state.buildPlacementType = null;
+      state.rallyModeBuildingIds = [];
+
+      const now = Date.now();
+      if (state.quickTapTracker.group === category && (now - state.quickTapTracker.time) < 480) {
+        state.quickTapTracker.count++;
+        state.quickTapTracker.time = now;
+      } else {
+        state.quickTapTracker = { group: category, count: 1, time: now };
+      }
+
+      const tapCount = state.quickTapTracker.count;
+
+      if (tapCount >= 3) {
+        const producerTypes = CATEGORY_PRODUCERS[category] || [];
+        const buildings = state.entities.filter(
+          e => e.faction === 'player' && e.kind === 'building' && e.built && producerTypes.includes(e.type)
+        );
+        if (buildings.length > 0) {
+          state.selectedIds = buildings.map(b => b.id);
+          state.activeQuickGroup = null;
+          centerCameraOn(buildings[0].x, buildings[0].y);
+          addRing(buildings[0].x, buildings[0].y, '#facc15');
+          showBanner(`Edifici selezionati (${buildings.length})`);
+          refreshUI();
+          return;
+        } else { showBanner('Nessun edificio produttore costruito.'); return; }
+      }
+
+      const matching = state.entities.filter(
+        e => e.faction === 'player' && e.kind === 'unit' && e.category === category && e.state !== 'garrisoned'
+      );
+      if (matching.length === 0) { showBanner('Nessuna unità (3× tap per selezionare edificio).'); return; }
+
+      if (category === 'villager') {
+        const idleVillagers = matching.filter(v => v.state === 'idle');
+        if (idleVillagers.length > 0 && tapCount === 1) {
+          state.selectedIds = [idleVillagers[0].id];
+          state.activeQuickGroup = 'villager';
+          centerCameraOn(idleVillagers[0].x, idleVillagers[0].y);
+          refreshUI();
+          return;
+        }
+      }
+
+      state.selectedIds = matching.map(u => u.id);
+      state.activeQuickGroup = category;
+
+      if (tapCount === 2) {
+        const avgX = matching.reduce((s, u) => s + u.x, 0) / matching.length;
+        const avgY = matching.reduce((s, u) => s + u.y, 0) / matching.length;
+        centerCameraOn(avgX, avgY);
+      }
+      refreshUI();
+    }
+
+    function centerCameraOn(wx, wy) {
+      state.camX = wx - (canvas.width / state.zoom) / 2;
+      state.camY = wy - (canvas.height / state.zoom) / 2;
+      clampCamera();
+    }
+
+    function canAfford(resObj, cost) {
+      return resObj.food >= (cost.food || 0) && resObj.wood >= (cost.wood || 0) &&
+             resObj.gold >= (cost.gold || 0) && resObj.stone >= (cost.stone || 0);
+    }
+
+    function spendCost(resObj, cost) {
+      resObj.food -= cost.food || 0;
+      resObj.wood -= cost.wood || 0;
+      resObj.gold -= cost.gold || 0;
+      resObj.stone -= cost.stone || 0;
+    }
+
+    function trainUnit(unitType) {
+      const selected = state.selectedIds.map(getEntity).filter(Boolean);
+      const buildings = selected.filter(e => e.faction === 'player' && e.kind === 'building' && e.built);
+      if (buildings.length === 0) return;
+
+      buildings.sort((a, b) => a.queue.length - b.queue.length);
+      const b = buildings[0];
+
+      const spec = UNIT_SPECS[unitType];
+      const pop = getPopStats('player');
+      if (pop.cur >= pop.cap) { showBanner('Popolazione piena! Costruisci una Casa.'); return; }
+      if (!canAfford(state.resources, spec.cost)) { showBanner('Risorse insufficienti!'); return; }
+      if (b.queue.length >= 5) { showBanner('Coda di addestramento piena!'); return; }
+
+      spendCost(state.resources, spec.cost);
+      b.queue.push({ type: unitType, left: spec.trainTime, total: spec.trainTime });
+      refreshUI();
+    }
+
+    function startBuildMode(bType) {
+      state.rallyModeBuildingIds = [];
+      const spec = BUILDING_SPECS[bType];
+      if (!canAfford(state.resources, spec.cost)) { showBanner('Risorse insufficienti per ' + spec.name); return; }
+      state.buildPlacementType = bType;
+      showBanner(bType === 'wall'
+        ? 'Tocca la mappa per piazzare Mura (↻ per ruotare di 45°)'
+        : 'Tocca la mappa per piazzare: ' + spec.name);
+      refreshUI();
+    }
+
+    function startRallyMode() {
+      state.buildPlacementType = null;
+      const selected = state.selectedIds.map(getEntity).filter(Boolean);
+      const rallyBuildings = selected.filter(
+        e => e.faction === 'player' && e.kind === 'building' && e.built && BUILDING_SPECS[e.type].canRally
+      );
+      if (rallyBuildings.length === 0) return;
+
+      state.rallyModeBuildingIds = rallyBuildings.map(b => b.id);
+      showBanner(rallyBuildings.length > 1
+        ? `Tocca la mappa: Raduno 🚩 per tutti i ${rallyBuildings.length} edifici!`
+        : 'Tocca la mappa (o una risorsa) per il Raduno 🚩');
+      refreshUI();
+    }
+
+    function isValidBuildSpot(bType, wx, wy, faction = 'player') {
+      const r = BUILDING_SPECS[bType].radius;
+      if (wx - r < 24 || wx + r > WORLD_W - 24 || wy - r < 24 || wy + r > WORLD_H - 24) return false;
+      for (const e of state.entities) {
+        if (e.state === 'garrisoned') continue;
+        if (e.kind === 'unit' && e.faction === faction) continue;
+        const padding = (bType === 'wall' && e.type === 'wall') ? 2 : 10;
+        if (Math.hypot(e.x - wx, e.y - wy) < e.radius + r + padding) return false;
+      }
+      for (const n of state.nodes) {
+        if (Math.hypot(n.x - wx, n.y - wy) < n.radius + r + 8) return false;
+      }
+      return true;
+    }
+
+    function nudgeFriendlyUnitsFromSite(building) {
+      const safeDist = building.radius + 20;
+      for (const e of state.entities) {
+        if (e.faction === building.faction && e.kind === 'unit' && e.state !== 'garrisoned') {
+          const dx = e.x - building.x, dy = e.y - building.y;
+          const d = Math.hypot(dx, dy);
+          if (d < safeDist + e.radius) {
+            const ang = d > 0.5 ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
+            const targetX = Math.max(28, Math.min(WORLD_W - 28, building.x + Math.cos(ang) * (safeDist + e.radius + 8)));
+            const targetY = Math.max(28, Math.min(WORLD_H - 28, building.y + Math.sin(ang) * (safeDist + e.radius + 8)));
+            if (e.state === 'idle') { e.state = 'move'; e.tx = targetX; e.ty = targetY; }
+            else { e.x = targetX; e.y = targetY; }
+          }
+        }
+      }
+    }
+
+    function commitBuild(wx, wy) {
+      const bType = state.buildPlacementType;
+      if (!bType) return;
+      if (!isValidBuildSpot(bType, wx, wy, 'player')) { showBanner('Spazio occupato! Scegli un altro punto.'); return; }
+
+      const spec = BUILDING_SPECS[bType];
+      if (!canAfford(state.resources, spec.cost)) {
+        showBanner('Risorse insufficienti!');
+        state.buildPlacementType = null;
+        refreshUI();
+        return;
+      }
+
+      spendCost(state.resources, spec.cost);
+      const building = makeBuilding('player', bType, wx, wy, false, state.wallPlacementAngle);
+      nudgeFriendlyUnitsFromSite(building);
+
+      const builders = state.selectedIds
+        .map(getEntity)
+        .filter(e => e && e.faction === 'player' && e.type === 'villager' && e.state !== 'garrisoned');
+      for (const v of builders) { v.state = 'build'; v.targetEntityId = building.id; }
+
+      addRing(wx, wy, '#facc15');
+      state.buildPlacementType = null;
+      refreshUI();
+    }
+
+    function handleMapTap(wx, wy) {
+      if (!state.running) return;
+      state.pointerWorld = { x: wx, y: wy };
+
+      if (state.rallyModeBuildingIds.length > 0) {
+        const tappedNode = state.nodes.find(n => n.amount > 0 && Math.hypot(n.x - wx, n.y - wy) <= n.radius + 22);
+        const cx = Math.max(28, Math.min(WORLD_W - 28, wx));
+        const cy = Math.max(28, Math.min(WORLD_H - 28, wy));
+
+        let updatedCount = 0;
+        for (const bid of state.rallyModeBuildingIds) {
+          const b = getEntity(bid);
+          if (b && b.faction === 'player' && b.kind === 'building') {
+            b.rallyPoint = tappedNode
+              ? { x: tappedNode.x, y: tappedNode.y, nodeId: tappedNode.id }
+              : { x: cx, y: cy, nodeId: null };
+            updatedCount++;
+          }
+        }
+        addRing(tappedNode ? tappedNode.x : cx, tappedNode ? tappedNode.y : cy, '#facc15');
+        showBanner(updatedCount > 1 ? `Raduno 🚩 aggiornato per ${updatedCount} edifici!` : 'Raduno 🚩 impostato!');
+        state.rallyModeBuildingIds = [];
+        refreshUI();
+        return;
+      }
+
+      if (state.buildPlacementType) { commitBuild(wx, wy); return; }
+
+      const selectedUnits = state.selectedIds
+        .map(getEntity)
+        .filter(e => e && e.faction === 'player' && e.kind === 'unit' && e.state !== 'garrisoned');
+      const tappedNode = state.nodes.find(n => n.amount > 0 && Math.hypot(n.x - wx, n.y - wy) <= n.radius + 22);
+      const tappedEnemy = state.entities.find(
+        e => e.faction === 'enemy' && e.state !== 'garrisoned' && Math.hypot(e.x - wx, e.y - wy) <= e.radius + 18
+      );
+      if (tappedEnemy && selectedUnits.length > 0) {
+        addRing(tappedEnemy.x, tappedEnemy.y, '#f87171');
+        for (const u of selectedUnits) { u.state = 'attack'; u.targetEntityId = tappedEnemy.id; }
+        return;
+      }
+
+      const tappedUnfinished = state.entities.find(
+        e => e.faction === 'player' && e.kind === 'building' && !e.built && Math.hypot(e.x - wx, e.y - wy) <= e.radius + 16
+      );
+      if (tappedUnfinished && selectedUnits.some(u => u.type === 'villager')) {
+        addRing(tappedUnfinished.x, tappedUnfinished.y, '#facc15');
+        for (const u of selectedUnits) { if (u.type === 'villager') { u.state = 'build'; u.targetEntityId = tappedUnfinished.id; } }
+        return;
+      }
+
+      if (tappedNode && selectedUnits.some(u => u.type === 'villager')) {
+        addRing(tappedNode.x, tappedNode.y, '#facc15');
+        for (const u of selectedUnits) {
+          if (u.type === 'villager') { u.state = 'gather'; u.targetNodeId = tappedNode.id; u.lastResourceType = tappedNode.type; }
+        }
+        return;
+      }
+
+      const tappedFriendly = state.entities.find(
+        e => e.faction === 'player' && e.state !== 'garrisoned' && Math.hypot(e.x - wx, e.y - wy) <= e.radius + 14
+      );
+      if (tappedFriendly && (selectedUnits.length === 0 || tappedFriendly.kind === 'building')) {
+        state.selectedIds = [tappedFriendly.id];
+        state.activeQuickGroup = null;
+        refreshUI();
+        return;
+      }
+
+      if (selectedUnits.length > 0) {
+        addRing(wx, wy, '#4ade80');
+        const cols = Math.ceil(Math.sqrt(selectedUnits.length));
+        const gap = 36;
+        selectedUnits.forEach((u, idx) => {
+          const r = Math.floor(idx / cols), c = idx % cols;
+          u.state = 'move';
+          u.tx = Math.max(24, Math.min(WORLD_W - 24, wx + (c - (cols - 1) / 2) * gap));
+          u.ty = Math.max(24, Math.min(WORLD_H - 24, wy + (r - (cols - 1) / 2) * gap));
+          u.targetEntityId = null;
+        });
+      } else if (tappedEnemy) {
+        state.selectedIds = [tappedEnemy.id];
+        state.activeQuickGroup = null;
+        refreshUI();
+      } else { deselectAll(); }
+    }
+
+    function getTwoPointerInfo() {
+      const pts = Array.from(state.activePointers.values());
+      const p1 = pts[0], p2 = pts[1];
+      return {
+        dist: Math.hypot(p2.x - p1.x, p2.y - p1.y),
+        midX: (p1.x + p2.x) / 2,
+        midY: (p1.y + p2.y) / 2
+      };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      try { canvas.setPointerCapture(e.pointerId); } catch (_err) {}
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+      state.activePointers.set(e.pointerId, { x: sx, y: sy });
+      state.pointerWorld = screenToWorld(sx, sy);
+
+      if (state.activePointers.size === 2) {
+        state.drag.active = false;
+        const info = getTwoPointerInfo();
+        state.pinch.active = true;
+        state.pinch.startDist = Math.max(10, info.dist);
+        state.pinch.startZoom = state.zoom;
+      } else if (state.activePointers.size === 1) {
+        state.pinch.active = false;
+        state.drag.active = true;
+        state.drag.pointerId = e.pointerId;
+        state.drag.startClientX = e.clientX;
+        state.drag.startClientY = e.clientY;
+        state.drag.startCamX = state.camX;
+        state.drag.startCamY = state.camY;
+        state.drag.movedDist = 0;
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+      state.pointerWorld = screenToWorld(sx, sy);
+      if (state.activePointers.has(e.pointerId)) state.activePointers.set(e.pointerId, { x: sx, y: sy });
+
+      if (state.pinch.active && state.activePointers.size >= 2) {
+        const info = getTwoPointerInfo();
+        applyZoomAtScreenPoint(state.pinch.startZoom * (info.dist / state.pinch.startDist), info.midX, info.midY);
+        return;
+      }
+
+      if (state.drag.active && state.drag.pointerId === e.pointerId) {
+        const dx = e.clientX - state.drag.startClientX;
+        const dy = e.clientY - state.drag.startClientY;
+        state.drag.movedDist = Math.hypot(dx, dy);
+        if (state.drag.movedDist > DRAG_THRESHOLD) {
+          state.camX = state.drag.startCamX - dx / state.zoom;
+          state.camY = state.drag.startCamY - dy / state.zoom;
+          clampCamera();
+        }
+      }
+    });
+
+    function onPointerEnd(e) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+      state.activePointers.delete(e.pointerId);
+      if (state.pinch.active) { if (state.activePointers.size < 2) state.pinch.active = false; return; }
+      if (state.drag.active && state.drag.pointerId === e.pointerId) {
+        const wasTap = state.drag.movedDist <= DRAG_THRESHOLD;
+        state.drag.active = false;
+        state.drag.pointerId = null;
+        if (wasTap) {
+          const w = screenToWorld(sx, sy);
+          handleMapTap(w.x, w.y);
+        }
+      }
+    }
+
+    canvas.addEventListener('pointerup', onPointerEnd);
+    canvas.addEventListener('pointercancel', onPointerEnd);
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      applyZoomAtScreenPoint(state.zoom * factor, e.clientX - rect.left, e.clientY - rect.top);
+    }, { passive: false });
+
+    minimapCanvas.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      const rect = minimapCanvas.getBoundingClientRect();
+      centerCameraOn(((e.clientX - rect.left) / rect.width) * WORLD_W, ((e.clientY - rect.top) / rect.height) * WORLD_H);
+    });
+
+    function addRing(x, y, color) { state.effects.push({ kind: 'ring', x, y, color, r: 6, alpha: 1 }); }
+    function addFloatingText(x, y, text, color) { state.effects.push({ kind: 'text', x, y, text, color, alpha: 1, vy: -28 }); }
+    function addSlash(x, y, color) { state.effects.push({ kind: 'slash', x, y, color, alpha: 1, ang: Math.random() * Math.PI * 2 }); }
+    function addSpark(x, y, color = '#fde047') {
+      state.effects.push({ kind: 'spark', x, y, vx: (Math.random() - 0.5) * 44, vy: -22 - Math.random() * 24, color, alpha: 1 });
+    }
+    function addDust(x, y) { state.effects.push({ kind: 'dust', x, y, r: 3 + Math.random() * 3, alpha: 0.45 }); }
+
+    function stepToward(ent, tx, ty, stopDist, dt) {
+      const dx = tx - ent.x, dy = ty - ent.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist <= stopDist) { ent.isMoving = false; ent.stuckTimer = 0; return true; }
+
+      if (Math.abs(dx) > 1.5) ent.facing = dx >= 0 ? 1 : -1;
+      ent.isMoving = true;
+
+      ent.dustTimer += dt;
+      if (ent.dustTimer > (ent.type === 'cavalry' ? 0.16 : 0.34)) {
+        ent.dustTimer = 0;
+        addDust(ent.x, ent.y + 4);
+      }
+
+      let dirX = dx / dist, dirY = dy / dist;
+      ent.stuckTimer += dt;
+      if (ent.stuckTimer >= 0.75) {
+        const moved = Math.hypot(ent.x - ent.lastCheckX, ent.y - ent.lastCheckY);
+        ent.lastCheckX = ent.x; ent.lastCheckY = ent.y; ent.stuckTimer = 0;
+        if (moved < 10) {
+          const perpSign = (ent.id % 2 === 0) ? 1 : -1;
+          dirX = (-dy / dist) * perpSign * 0.75 + (dx / dist) * 0.65;
+          dirY = (dx / dist) * perpSign * 0.75 + (dy / dist) * 0.65;
+          const len = Math.hypot(dirX, dirY) || 1;
+          dirX /= len; dirY /= len;
+        }
+      }
+
+      const step = Math.min(ent.speed * dt, dist - stopDist);
+      ent.x += dirX * step;
+      ent.y += dirY * step;
+      return false;
+    }
+
+    function findAIBuildSpot(bType, cx, cy) {
+      for (let i = 0; i < 18; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const dist = 105 + Math.random() * 165;
+        const bx = cx + Math.cos(ang) * dist, by = cy + Math.sin(ang) * dist;
+        if (isValidBuildSpot(bType, bx, by, 'enemy')) return { x: bx, y: by };
+      }
+      return null;
+    }
+
+    function updateEnemyAI(dt) {
+      const enemyTC = state.entities.find(e => e.faction === 'enemy' && e.type === 'townCenter');
+      if (!enemyTC) return;
+
+      state.enemyThinkTimer -= dt;
+      if (state.enemyThinkTimer <= 0) {
+        state.enemyThinkTimer = 2.6;
+        const eBuildings = state.entities.filter(e => e.faction === 'enemy' && e.kind === 'building');
+        const eVillagers = state.entities.filter(e => e.faction === 'enemy' && e.type === 'villager');
+        const pop = getPopStats('enemy');
+        const countType = (t) => eBuildings.filter(b => b.type === t).length;
+        const hasBuilt = (t) => eBuildings.find(b => b.type === t && b.built);
+
+        const buildPriority = [];
+        if (pop.cur >= pop.cap - 1 && countType('house') < 5) buildPriority.push('house');
+        if (countType('barracks') === 0) buildPriority.push('barracks');
+        if (countType('mill') === 0) buildPriority.push('mill');
+        if (countType('lumberCamp') === 0) buildPriority.push('lumberCamp');
+        if (countType('miningCamp') === 0) buildPriority.push('miningCamp');
+        if (countType('archeryRange') === 0) buildPriority.push('archeryRange');
+        if (countType('stable') === 0) buildPriority.push('stable');
+        if (countType('tower') < 2) buildPriority.push('tower');
+        if (countType('siegeWorkshop') === 0) buildPriority.push('siegeWorkshop');
+
+        const unfinished = eBuildings.find(b => !b.built);
+        if (unfinished) {
+          const freeBuilder = eVillagers.find(v => v.state !== 'build');
+          if (freeBuilder) { freeBuilder.state = 'build'; freeBuilder.targetEntityId = unfinished.id; }
+        } else {
+          for (const bType of buildPriority) {
+            const spec = BUILDING_SPECS[bType];
+            if (canAfford(state.enemyResources, spec.cost)) {
+              const spot = findAIBuildSpot(bType, enemyTC.x, enemyTC.y);
+              if (spot) {
+                spendCost(state.enemyResources, spec.cost);
+                const newB = makeBuilding('enemy', bType, spot.x, spot.y, false);
+                const builder = eVillagers.find(v => v.state === 'idle') || eVillagers[0];
+                if (builder) { builder.state = 'build'; builder.targetEntityId = newB.id; }
+                break;
+              }
+            }
+          }
+        }
+
+        if (eVillagers.length < 6 && enemyTC.queue.length < 2 && canAfford(state.enemyResources, UNIT_SPECS.villager.cost)) {
+          spendCost(state.enemyResources, UNIT_SPECS.villager.cost);
+          enemyTC.queue.push({ type: 'villager', left: UNIT_SPECS.villager.trainTime, total: UNIT_SPECS.villager.trainTime });
+        }
+        const bBarracks = hasBuilt('barracks');
+        if (bBarracks && bBarracks.queue.length < 2 && pop.cur < pop.cap) {
+          const uType = Math.random() < 0.5 ? 'pikeman' : 'swordsman';
+          if (canAfford(state.enemyResources, UNIT_SPECS[uType].cost)) {
+            spendCost(state.enemyResources, UNIT_SPECS[uType].cost);
+            bBarracks.queue.push({ type: uType, left: UNIT_SPECS[uType].trainTime, total: UNIT_SPECS[uType].trainTime });
+          }
+        }
+        const bArchery = hasBuilt('archeryRange');
+        if (bArchery && bArchery.queue.length < 2 && pop.cur < pop.cap && canAfford(state.enemyResources, UNIT_SPECS.archer.cost)) {
+          spendCost(state.enemyResources, UNIT_SPECS.archer.cost);
+          bArchery.queue.push({ type: 'archer', left: UNIT_SPECS.archer.trainTime, total: UNIT_SPECS.archer.trainTime });
+        }
+        const bStable = hasBuilt('stable');
+        if (bStable && bStable.queue.length < 2 && pop.cur < pop.cap && canAfford(state.enemyResources, UNIT_SPECS.cavalry.cost)) {
+          spendCost(state.enemyResources, UNIT_SPECS.cavalry.cost);
+          bStable.queue.push({ type: 'cavalry', left: UNIT_SPECS.cavalry.trainTime, total: UNIT_SPECS.cavalry.trainTime });
+        }
+        const bSiege = hasBuilt('siegeWorkshop');
+        if (bSiege && bSiege.queue.length < 1 && pop.cur < pop.cap) {
+          const sPool = ['ram', 'catapult', 'trebuchet'];
+          const sType = sPool[Math.floor(Math.random() * sPool.length)];
+          if (canAfford(state.enemyResources, UNIT_SPECS[sType].cost)) {
+            spendCost(state.enemyResources, UNIT_SPECS[sType].cost);
+            bSiege.queue.push({ type: sType, left: UNIT_SPECS[sType].trainTime, total: UNIT_SPECS[sType].trainTime });
+          }
+        }
+
+        for (const v of eVillagers) {
+          if (v.state === 'idle') {
+            const types = ['food', 'wood', 'gold', 'stone'];
+            const n = nearestResource(types[v.id % types.length], enemyTC.x, enemyTC.y, 1200) || nearestResource('wood', enemyTC.x, enemyTC.y, 1200);
+            if (n) { v.state = 'gather'; v.targetNodeId = n.id; v.lastResourceType = n.type; }
+          }
+        }
+      }
+
+      state.enemyAttackTimer -= dt;
+      if (state.enemyAttackTimer <= 0) {
+        state.enemyAttackTimer = 38.0;
+        const playerTC = state.entities.find(e => e.faction === 'player' && e.type === 'townCenter');
+        if (!playerTC) return;
+        const army = state.entities.filter(e => e.faction === 'enemy' && e.kind === 'unit' && e.type !== 'villager');
+        if (army.length >= 4) { for (const u of army) { u.state = 'attack'; u.targetEntityId = playerTC.id; } }
+      }
+    }
+
+    function updateGame(dt) {
+      if (!state.running) return;
+      state.time += dt;
+
+      for (const c of state.clouds) {
+        c.x += c.speed * dt;
+        if (c.x - c.rx > WORLD_W) c.x = -c.rx;
+      }
+
+      updateEnemyAI(dt);
+
+      for (const ent of state.entities) {
+        if (ent.attackTimer > 0) ent.attackTimer -= dt;
+        if (ent.kind === 'unit') ent.isMoving = false;
+        if (ent.state === 'garrisoned') continue;
+
+        if (ent.kind === 'building' && ent.isGate) {
+          ent.gateOpen = state.entities.some(
+            u => u.kind === 'unit' && u.faction === ent.faction && u.state !== 'garrisoned' &&
+                 Math.hypot(u.x - ent.x, u.y - ent.y) <= ent.radius + 36
+          );
+        }
+
+        if (ent.kind === 'building' && ent.built && (ent.type === 'tower' || (ent.type === 'townCenter' && ent.garrisonedIds.length > 0))) {
+          ent.arrowTimer -= dt;
+          if (ent.arrowTimer <= 0) {
+            const range = ent.type === 'tower' ? (ent.tier === 'stone' ? 320 : 255) : 270;
+            const foe = state.entities.find(
+              o => o.faction !== ent.faction && o.hp > 0 && o.state !== 'garrisoned' && Math.hypot(o.x - ent.x, o.y - ent.y) <= range
+            );
+            if (foe) {
+              ent.arrowTimer = ent.type === 'tower'
+                ? (ent.tier === 'stone' ? 0.72 : 1.05)
+                : Math.max(0.45, 1.3 - ent.garrisonedIds.length * 0.14);
+              state.projectiles.push({
+                kind: 'arrow', faction: ent.faction,
+                x: ent.x, y: ent.y - ent.radius * 1.4,
+                tx: foe.x, ty: foe.y - 12, targetId: foe.id,
+                dmg: ent.type === 'tower' ? (ent.tier === 'stone' ? 22 : 13) : 14,
+                splashRadius: 0, speed: 380
+              });
+            }
+          }
+        }
+
+        if (ent.kind === 'building' && ent.built && ent.queue.length > 0) {
+          const item = ent.queue[0];
+          item.left -= dt;
+          if (item.left <= 0) {
+            const pop = getPopStats(ent.faction);
+            if (pop.cur < pop.cap) {
+              const spawnAng = ent.rallyPoint
+                ? Math.atan2(ent.rallyPoint.y - ent.y, ent.rallyPoint.x - ent.x)
+                : Math.random() * Math.PI * 2;
+              const u = makeUnit(
+                ent.faction, item.type,
+                ent.x + Math.cos(spawnAng) * (ent.radius + 26),
+                ent.y + Math.sin(spawnAng) * (ent.radius + 26)
+              );
+              if (ent.rallyPoint) {
+                const rpNode = ent.rallyPoint.nodeId ? getNode(ent.rallyPoint.nodeId) : null;
+                if (u.type === 'villager' && rpNode && rpNode.amount > 0) {
+                  u.state = 'gather'; u.targetNodeId = rpNode.id; u.lastResourceType = rpNode.type;
+                } else {
+                  u.state = 'move';
+                  u.tx = ent.rallyPoint.x + (Math.random() * 26 - 13);
+                  u.ty = ent.rallyPoint.y + (Math.random() * 26 - 13);
+                }
+              }
+              ent.queue.shift();
+              if (ent.faction === 'player') refreshUI();
+            } else item.left = 0.25;
+          }
+        }
+
+        if (ent.kind === 'unit') {
+          if (ent.state === 'move') {
+            if (stepToward(ent, ent.tx, ent.ty, 4, dt)) ent.state = 'idle';
+          }
+          else if (ent.state === 'garrisoning' && ent.type === 'villager') {
+            const tc = getEntity(ent.targetEntityId);
+            if (!tc || tc.hp <= 0) { ent.state = 'idle'; continue; }
+            const reach = ent.radius + tc.radius + 22;
+            if (Math.hypot(tc.x - ent.x, tc.y - ent.y) <= reach || stepToward(ent, tc.x, tc.y, reach - 6, dt)) {
+              ent.state = 'garrisoned';
+              if (!tc.garrisonedIds.includes(ent.id)) tc.garrisonedIds.push(ent.id);
+              state.selectedIds = state.selectedIds.filter(id => id !== ent.id);
+              refreshUI();
+            }
+          }
+          else if (ent.state === 'repair' && ent.type === 'villager') {
+            const b = getEntity(ent.targetEntityId);
+            if (!b || b.hp <= 0 || b.hp >= b.maxHp) { resumePreRepairTask(ent); continue; }
+            const reach = ent.radius + b.radius + 18;
+            if (Math.hypot(b.x - ent.x, b.y - ent.y) <= reach || stepToward(ent, b.x, b.y, reach - 4, dt)) {
+              ent.isMoving = false;
+              b.hp = Math.min(b.maxHp, b.hp + 55 * dt);
+              if (Math.random() < 0.14) addSpark(ent.x + ent.facing * 12, ent.y - 16, '#38bdf8');
+              if (b.hp >= b.maxHp) {
+                b.hp = b.maxHp;
+                if (ent.faction === 'player') showBanner(b.name + ' riparata!');
+                resumePreRepairTask(ent);
+                refreshUI();
+              }
+            }
+          }
+          else if (ent.state === 'gather' && ent.type === 'villager') {
+            let node = getNode(ent.targetNodeId);
+            if (!node || node.amount <= 0) {
+              const desiredType = ent.lastResourceType || ent.carryType;
+              const drop = desiredType ? nearestDropOff(ent.faction, desiredType, ent.x, ent.y) : null;
+              node = desiredType ? nearestResource(desiredType, drop ? drop.x : ent.x, drop ? drop.y : ent.y, 1800) : null;
+              if (node) { ent.targetNodeId = node.id; ent.lastResourceType = node.type; }
+              else { ent.state = ent.carryAmount > 0 ? 'return' : 'idle'; continue; }
+            }
+            const gatherReach = ent.radius + node.radius + 22;
+            if (Math.hypot(node.x - ent.x, node.y - ent.y) <= gatherReach || stepToward(ent, node.x, node.y, gatherReach - 4, dt)) {
+              ent.isMoving = false;
+              if (ent.carryType && ent.carryType !== node.type) ent.carryAmount = 0;
+              ent.carryType = node.type; ent.lastResourceType = node.type;
+              const spec = UNIT_SPECS.villager;
+              const harvested = Math.min(spec.gatherRate * dt, node.amount, spec.carryMax - ent.carryAmount);
+              ent.carryAmount += harvested; node.amount -= harvested;
+              if (Math.random() < 0.08 && (node.type === 'gold' || node.type === 'stone' || node.type === 'wood')) {
+                addSpark(node.x + (Math.random() - 0.5) * 14, node.y - 10, node.type === 'gold' ? '#fef08a' : node.type === 'stone' ? '#e5e7eb' : '#d9a773');
+              }
+              if (node.isFarm && node.amount < 20) node.amount = node.maxAmount;
+              if (ent.carryAmount >= spec.carryMax - 0.01 || node.amount <= 0) { ent.state = 'return'; ent.stuckTimer = 0; }
+            }
+          }
+          else if (ent.state === 'return' && ent.type === 'villager') {
+            const drop = nearestDropOff(ent.faction, ent.carryType || ent.lastResourceType || 'wood', ent.x, ent.y);
+            if (!drop) { ent.state = 'idle'; continue; }
+            const dropReach = ent.radius + drop.radius + 26;
+            if (Math.hypot(drop.x - ent.x, drop.y - ent.y) <= dropReach || stepToward(ent, drop.x, drop.y, dropReach - 6, dt)) {
+              ent.isMoving = false;
+              if (ent.carryType && ent.carryAmount > 0) {
+                const deposited = Math.max(1, Math.round(ent.carryAmount));
+                (ent.faction === 'player' ? state.resources : state.enemyResources)[ent.carryType] += deposited;
+                if (ent.faction === 'player') {
+                  const col = ent.carryType === 'food' ? '#fca5a5' : ent.carryType === 'wood' ? '#86efac' : ent.carryType === 'gold' ? '#fef08a' : '#e5e7eb';
+                  addFloatingText(drop.x, drop.y - drop.radius - 14, `+${deposited}`, col);
+                }
+                ent.carryAmount = 0;
+                if (ent.faction === 'player') refreshUI();
+              }
+              const sameNode = getNode(ent.targetNodeId);
+              if (sameNode && sameNode.amount > 0) { ent.state = 'gather'; ent.stuckTimer = 0; }
+              else {
+                const desiredType = ent.lastResourceType || ent.carryType;
+                const nextNode = desiredType ? nearestResource(desiredType, drop.x, drop.y, 1800) : null;
+                if (nextNode) { ent.targetNodeId = nextNode.id; ent.lastResourceType = nextNode.type; ent.state = 'gather'; ent.stuckTimer = 0; }
+                else ent.state = 'idle';
+              }
+            }
+          }
+          else if (ent.state === 'build' && ent.type === 'villager') {
+            const b = getEntity(ent.targetEntityId);
+            if (!b || b.built) { ent.state = 'idle'; continue; }
+            const buildReach = ent.radius + b.radius + 18;
+            if (Math.hypot(b.x - ent.x, b.y - ent.y) <= buildReach || stepToward(ent, b.x, b.y, buildReach - 4, dt)) {
+              ent.isMoving = false;
+              b.buildProgress += dt / b.buildTime;
+              b.hp = Math.min(b.maxHp, b.hp + (b.maxHp * dt) / b.buildTime);
+              if (Math.random() < 0.14) addSpark(ent.x + ent.facing * 10, ent.y - 14, '#fde68a');
+              if (b.buildProgress >= 1) {
+                b.buildProgress = 1; b.built = true; b.hp = b.maxHp;
+                if (b.type === 'farm') attachFarmNode(b);
+                if (ent.faction === 'player') showBanner(b.name + ' completata!');
+                assignPostBuildTask(ent, b);
+                refreshUI();
+              }
+            }
+          }
+          else if (ent.state === 'attack') {
+            const target = getEntity(ent.targetEntityId);
+            if (!target || target.hp <= 0 || target.state === 'garrisoned') { ent.state = 'idle'; ent.targetEntityId = null; continue; }
+            const stopDist = ent.radius + target.radius + ent.range - 4;
+            if (stepToward(ent, target.x, target.y, stopDist, dt) && ent.attackTimer <= 0) {
+              ent.attackTimer = ent.cooldown;
+              const dmg = computeDamage(ent, target);
+              if (ent.type === 'archer' || ent.type === 'catapult' || ent.type === 'trebuchet') {
+                const spec = UNIT_SPECS[ent.type];
+                state.projectiles.push({
+                  kind: ent.type === 'archer' ? 'arrow' : 'boulder',
+                  faction: ent.faction, x: ent.x, y: ent.y - 18,
+                  tx: target.x, ty: target.y - 8, targetId: target.id,
+                  dmg, splashRadius: spec.splashRadius || 0,
+                  speed: ent.type === 'archer' ? 370 : 250
+                });
+              } else {
+                target.hp -= dmg;
+                addSlash(target.x, target.y - 10, ent.faction === 'player' ? '#fde047' : '#f87171');
+              }
+            }
+          }
+          else if (ent.state === 'idle' && ent.category !== 'villager') {
+            const aggroR = ent.category === 'siege' ? ent.range : 230;
+            const foe = state.entities.find(
+              o => o.faction !== ent.faction && o.hp > 0 && o.state !== 'garrisoned' && Math.hypot(o.x - ent.x, o.y - ent.y) <= aggroR
+            );
+            if (foe) { ent.state = 'attack'; ent.targetEntityId = foe.id; }
+          }
+        }
+      }
+
+      for (const p of state.projectiles) {
+        const dx = p.tx - p.x, dy = p.ty - p.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= p.speed * dt + 6) {
+          if (p.splashRadius > 0) {
+            addRing(p.tx, p.ty, '#f97316');
+            for (const o of state.entities) {
+              if (o.faction !== p.faction && o.hp > 0 && o.state !== 'garrisoned') {
+                const d = Math.hypot(o.x - p.tx, o.y - p.ty);
+                if (d <= p.splashRadius + o.radius) o.hp -= d <= p.splashRadius * 0.5 ? p.dmg : p.dmg * 0.55;
+              }
+            }
+          } else {
+            const tgt = getEntity(p.targetId);
+            if (tgt) tgt.hp -= p.dmg;
+            addSlash(p.tx, p.ty, '#ffffff');
+          }
+          p.done = true;
+        } else {
+          p.x += (dx / dist) * p.speed * dt;
+          p.y += (dy / dist) * p.speed * dt;
+        }
+      }
+      state.projectiles = state.projectiles.filter(p => !p.done);
+
+      const units = state.entities.filter(e => e.kind === 'unit' && e.state !== 'garrisoned');
+      for (let i = 0; i < units.length; i++) {
+        for (let j = i + 1; j < units.length; j++) {
+          const a = units[i], b = units[j];
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const d = Math.hypot(dx, dy);
+          const minD = a.radius + b.radius + 4;
+          if (d > 0.01 && d < minD) {
+            const isWorkingPair = (a.type === 'villager' && (a.state === 'gather' || a.state === 'return')) ||
+                                  (b.type === 'villager' && (b.state === 'gather' || b.state === 'return'));
+            const push = (minD - d) * (isWorkingPair ? 0.22 : 0.42);
+            const nx = dx / d, ny = dy / d;
+            a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push;
+          }
+        }
+      }
+
+      const prevLen = state.entities.length;
+      state.entities = state.entities.filter(e => e.hp > 0);
+      state.nodes = state.nodes.filter(n => n.amount > 0);
+      if (state.entities.length !== prevLen) {
+        state.selectedIds = state.selectedIds.filter(id => getEntity(id));
+        refreshUI();
+      }
+
+      for (const fx of state.effects) {
+        if (fx.kind === 'ring') { fx.r += 44 * dt; fx.alpha -= 1.8 * dt; }
+        else if (fx.kind === 'text') { fx.y += fx.vy * dt; fx.alpha -= 1.0 * dt; }
+        else if (fx.kind === 'spark') { fx.x += fx.vx * dt; fx.y += fx.vy * dt; fx.vy += 80 * dt; fx.alpha -= 2.4 * dt; }
+        else if (fx.kind === 'dust') { fx.r += 10 * dt; fx.alpha -= 1.4 * dt; }
+        else { fx.alpha -= 3.6 * dt; }
+      }
+      state.effects = state.effects.filter(fx => fx.alpha > 0);
+
+      const playerTC = state.entities.find(e => e.faction === 'player' && e.type === 'townCenter');
+      const enemyTC = state.entities.find(e => e.faction === 'enemy' && e.type === 'townCenter');
+      if (!playerTC) {
+        state.running = false;
+        document.getElementById('end-title').textContent = 'Sconfitta';
+        document.getElementById('end-desc').textContent = 'Il tuo Centro Cittadino è stato raso al suolo.';
+        document.getElementById('end-modal').classList.add('open');
+      } else if (!enemyTC) {
+        state.running = false;
+        document.getElementById('end-title').textContent = 'Vittoria!';
+        document.getElementById('end-desc').textContent = 'Hai distrutto il Centro Cittadino nemico e conquistato la valle!';
+        document.getElementById('end-modal').classList.add('open');
+      }
+    }
+
+    function drawResourceNode(n) {
+      if (n.isFarm) return;
+      const x = n.x, y = n.y;
+      const shimmer = 0.65 + 0.35 * Math.sin(state.time * 4.5 + n.id);
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+      ctx.beginPath();
+      ctx.ellipse(x + 7, y + 6, n.radius * 1.25, n.radius * 0.48, 0.14, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (n.type === 'wood' && proceduralTextures.tree) {
+        ctx.drawImage(proceduralTextures.tree, x - 34, y - 62);
+      } else {
+        ctx.save();
+        ctx.translate(x, y);
+        if (n.type === 'wood') {
+          ctx.fillStyle = '#3b2312'; ctx.fillRect(-5, -10, 10, 18);
+          ctx.fillStyle = '#205222'; ctx.beginPath(); ctx.arc(0, -24, 18, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#3a7a34'; ctx.beginPath(); ctx.arc(-4, -29, 12, 0, Math.PI * 2); ctx.fill();
+        } else if (n.type === 'food') {
+          ctx.fillStyle = '#184015';
+          ctx.beginPath(); ctx.arc(-5, -8, 13, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#286322';
+          ctx.beginPath(); ctx.arc(5, -10, 13, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#3c8031';
+          ctx.beginPath(); ctx.arc(-2, -14, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#dc2626';
+          [[-8, -11], [6, -12], [0, -6], [-6, -2], [7, -2], [2, -16]].forEach(([bx, by]) => {
+            ctx.beginPath(); ctx.arc(bx, by, 3.2, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fecaca'; ctx.beginPath(); ctx.arc(bx - 1, by - 1, 1, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#dc2626';
+          });
+        } else if (n.type === 'gold') {
+          ctx.fillStyle = '#4d4843';
+          ctx.beginPath(); ctx.moveTo(-22, 6); ctx.lineTo(-15, -18); ctx.lineTo(1, -25); ctx.lineTo(17, -15); ctx.lineTo(23, 6); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#78716c';
+          ctx.beginPath(); ctx.moveTo(-15, -18); ctx.lineTo(1, -25); ctx.lineTo(10, -7); ctx.lineTo(-11, -2); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#eab308';
+          ctx.beginPath(); ctx.moveTo(-11, -4); ctx.lineTo(-2, -17); ctx.lineTo(7, -8); ctx.lineTo(2, 3); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = `rgba(254, 240, 138, ${shimmer})`;
+          ctx.beginPath(); ctx.arc(10, -5, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(-6, -9, 3, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.fillStyle = '#424b57';
+          ctx.beginPath(); ctx.moveTo(-22, 6); ctx.lineTo(-16, -16); ctx.lineTo(-2, -25); ctx.lineTo(15, -17); ctx.lineTo(23, 6); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#9ca3af';
+          ctx.beginPath(); ctx.moveTo(-16, -16); ctx.lineTo(-2, -25); ctx.lineTo(9, -10); ctx.lineTo(-12, -3); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#e5e7eb';
+          ctx.beginPath(); ctx.moveTo(-6, -13); ctx.lineTo(5, -17); ctx.lineTo(11, -6); ctx.lineTo(0, -4); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawWallConnections(wall) {
+      if (wall.type !== 'wall') return;
+      ctx.save();
+      for (const other of state.entities) {
+        if (other.id <= wall.id || other.type !== 'wall' || other.faction !== wall.faction) continue;
+        const d = Math.hypot(other.x - wall.x, other.y - wall.y);
+        if (d <= 72) {
+          ctx.strokeStyle = (wall.tier === 'stone' && other.tier === 'stone') ? '#6b7280' : '#73441b';
+          ctx.lineWidth = (wall.tier === 'stone' && other.tier === 'stone') ? 16 : 12;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(wall.x, wall.y - 8);
+          ctx.lineTo(other.x, other.y - 8);
+          ctx.stroke();
+
+          ctx.strokeStyle = (wall.tier === 'stone' && other.tier === 'stone') ? '#d1d5db' : '#bd8249';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(wall.x, wall.y - 16);
+          ctx.lineTo(other.x, other.y - 16);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawBuilding25D(ent) {
+      const x = ent.x, y = ent.y, r = ent.radius;
+      const isPlayer = ent.faction === 'player';
+      const bannerCol = isPlayer ? '#2563eb' : '#b91c1c';
+      const roofDark = isPlayer ? '#55473a' : '#5e2c26';
+      const roofLight = isPlayer ? '#7a6653' : '#853e35';
+
+      if (ent.type !== 'farm' && ent.type !== 'wall') {
+        ctx.fillStyle = 'rgba(130, 102, 64, 0.42)';
+        ctx.beginPath();
+        ctx.ellipse(x, y + r * 0.2, r * 1.3, r * 0.72, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.save();
+      if (!ent.built) ctx.globalAlpha = 0.5 + ent.buildProgress * 0.5;
+
+      if (ent.type !== 'farm') {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(x + 9, y + r * 0.36, r * 1.2, r * 0.48, 0.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const sprite = getBuildingSprite(ent);
+      if (sprite) {
+        try {
+          const drawCfg = ent.type === 'townCenter'
+            ? { w: 196, h: 196, ox: -98, oy: -124 }
+            : ent.type === 'house'
+              ? { w: 112, h: 112, ox: -56, oy: -74 }
+              : ent.type === 'mill'
+                ? { w: 138, h: 138, ox: -69, oy: -96 }
+                : { w: 108, h: 146, ox: -54, oy: -116 };
+
+          ctx.drawImage(sprite, x + drawCfg.ox, y + drawCfg.oy, drawCfg.w, drawCfg.h);
+
+          if (ent.type === 'townCenter') {
+            const smokeY = ((state.time * 18) % 24);
+            ctx.fillStyle = `rgba(229, 231, 235, ${0.42 - smokeY / 58})`;
+            ctx.beginPath();
+            ctx.arc(x + 26 + Math.sin(state.time * 2) * 3, y - 92 - smokeY, 5 + smokeY * 0.25, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (ent.garrisonedIds.length > 0) {
+              ctx.fillStyle = '#ea580c'; ctx.strokeStyle = '#fef3c7'; ctx.lineWidth = 1.5;
+              ctx.beginPath(); ctx.arc(x + 42, y - 58, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+              ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px -apple-system, sans-serif'; ctx.textAlign = 'center';
+              ctx.fillText('🔔' + ent.garrisonedIds.length, x + 42, y - 55);
+            }
+          }
+          ctx.restore();
+          if (!ent.built) drawBuildBar(ent);
+          return;
+        } catch (_err) {}
+      }
+
+      if (ent.type === 'farm') {
+        ctx.fillStyle = '#8a6633';
+        ctx.fillRect(x - r, y - r * 0.68, r * 2, r * 1.36);
+        for (let row = -r + 6; row <= r - 6; row += 8) {
+          ctx.fillStyle = row % 16 === 0 ? '#d9a441' : '#eab308';
+          ctx.fillRect(x - r + 4, y + row - 2, r * 2 - 8, 4.5);
+        }
+        ctx.strokeStyle = '#4a3114'; ctx.lineWidth = 2;
+        ctx.strokeRect(x - r, y - r * 0.68, r * 2, r * 1.36);
+      }
+      else if (ent.type === 'wall') {
+        ctx.translate(x, y);
+        ctx.rotate((ent.angle || 0) * Math.PI / 180);
+        if (ent.isGate) {
+          ctx.fillStyle = '#4b5563';
+          ctx.fillRect(-r - 2, -r * 1.2, 8, r * 1.6);
+          ctx.fillRect(r - 6, -r * 1.2, 8, r * 1.6);
+          if (!ent.gateOpen) {
+            ctx.fillStyle = ent.tier === 'stone' ? '#9ca3af' : '#854d0e';
+            ctx.fillRect(-r + 6, -r * 0.92, r * 2 - 12, r * 1.28);
+            ctx.strokeStyle = '#291a0d'; ctx.lineWidth = 2;
+            ctx.strokeRect(-r + 6, -r * 0.92, r * 2 - 12, r * 1.28);
+          } else {
+            ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
+            ctx.fillRect(-r + 6, -4, r * 2 - 12, 8);
+          }
+        } else if (ent.tier === 'stone') {
+          ctx.fillStyle = '#6b7280';
+          ctx.fillRect(-r, -r * 1.1, r * 2, r * 1.5);
+          ctx.fillStyle = '#9ca3af';
+          ctx.fillRect(-r, -r * 1.1, r * 2, 9);
+          ctx.fillStyle = '#d1d5db';
+          for (let bx = -r; bx < r; bx += 11) ctx.fillRect(bx + 1, -r * 1.1 - 6, 7, 6);
+          ctx.strokeStyle = '#374151'; ctx.lineWidth = 1.5;
+          ctx.strokeRect(-r, -r * 1.1, r * 2, r * 1.5);
+        } else {
+          for (let lx = -r + 2; lx < r; lx += 7) {
+            ctx.fillStyle = lx % 14 === 0 ? '#73441b' : '#915927';
+            ctx.fillRect(lx, -r * 1.0, 6.2, r * 1.38);
+            ctx.fillStyle = '#bd8249';
+            ctx.beginPath(); ctx.moveTo(lx, -r * 1.0); ctx.lineTo(lx + 3.1, -r * 1.28); ctx.lineTo(lx + 6.2, -r * 1.0); ctx.closePath(); ctx.fill();
+          }
+          ctx.fillStyle = '#47280e';
+          ctx.fillRect(-r, -r * 0.42, r * 2, 5);
+          ctx.fillRect(-r, r * 0.05, r * 2, 4);
+        }
+      }
+      else if (ent.type === 'tower') {
+        if (ent.tier === 'stone') {
+          ctx.fillStyle = '#5f6773'; ctx.fillRect(x - 17, y - 58, 34, 68);
+          ctx.fillStyle = '#9ca3af'; ctx.fillRect(x - 17, y - 58, 21, 68);
+          ctx.fillStyle = '#4b5563'; ctx.fillRect(x - 21, y - 64, 42, 10);
+          ctx.fillStyle = '#e5e7eb';
+          for (let bx = -20; bx <= 14; bx += 10) ctx.fillRect(x + bx, y - 72, 7, 8);
+          ctx.fillStyle = '#111827'; ctx.fillRect(x - 2, y - 42, 4, 15);
+          ctx.fillStyle = bannerCol; ctx.fillRect(x + 12, y - 86, 11, 15);
+          ctx.strokeStyle = '#f3f4f6'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x + 12, y - 88); ctx.lineTo(x + 12, y - 64); ctx.stroke();
+        } else {
+          ctx.fillStyle = '#542f13';
+          ctx.fillRect(x - 14, y - 35, 5.5, 45); ctx.fillRect(x + 8.5, y - 35, 5.5, 45);
+          ctx.strokeStyle = '#7c4a1d'; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(x - 11, y + 7); ctx.lineTo(x + 11, y - 22); ctx.moveTo(x + 11, y + 7); ctx.lineTo(x - 11, y - 22); ctx.stroke();
+          ctx.fillStyle = '#8b5a2b'; ctx.fillRect(x - 18, y - 50, 36, 17);
+          ctx.strokeStyle = '#4a2b10'; ctx.lineWidth = 1.6; ctx.strokeRect(x - 18, y - 50, 36, 17);
+          ctx.fillStyle = roofDark;
+          ctx.beginPath(); ctx.moveTo(x - 22, y - 50); ctx.lineTo(x, y - 66); ctx.lineTo(x + 22, y - 50); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = roofLight;
+          ctx.beginPath(); ctx.moveTo(x - 22, y - 50); ctx.lineTo(x, y - 66); ctx.lineTo(x, y - 50); ctx.closePath(); ctx.fill();
+        }
+      }
+      else if (ent.type === 'townCenter') {
+        ctx.fillStyle = '#6b7280'; ctx.fillRect(x - 42, y - 48, 22, 62);
+        ctx.fillStyle = '#9ca3af'; ctx.fillRect(x - 42, y - 48, 12, 62);
+        ctx.fillStyle = '#d1d5db';
+        for (let bx = -42; bx <= -24; bx += 7) ctx.fillRect(x + bx, y - 54, 5, 6);
+        ctx.fillStyle = '#e3d5bd'; ctx.fillRect(x - 24, y - 31, 62, 47);
+        ctx.fillStyle = '#b59f7e'; ctx.fillRect(x + 12, y - 31, 26, 47);
+        ctx.strokeStyle = '#4a2e16'; ctx.lineWidth = 2.6; ctx.strokeRect(x - 24, y - 31, 62, 47);
+        ctx.beginPath();
+        ctx.moveTo(x - 24, y - 10); ctx.lineTo(x + 38, y - 10);
+        ctx.moveTo(x - 6, y - 31); ctx.lineTo(x - 6, y + 16);
+        ctx.moveTo(x + 16, y - 31); ctx.lineTo(x + 16, y + 16);
+        ctx.stroke();
+        ctx.fillStyle = '#291a0d'; ctx.beginPath(); ctx.arc(x + 5, y + 16, 10, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = proceduralTextures.roofPattern || roofDark;
+        ctx.beginPath(); ctx.moveTo(x - 32, y - 28); ctx.lineTo(x + 7, y - 59); ctx.lineTo(x + 44, y - 28); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#3d2c1e'; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.fillStyle = '#57534e'; ctx.fillRect(x + 18, y - 54, 8, 18);
+        const smokeY = ((state.time * 18) % 24);
+        ctx.fillStyle = `rgba(229, 231, 235, ${0.44 - smokeY / 58})`;
+        ctx.beginPath(); ctx.arc(x + 22 + Math.sin(state.time * 2) * 3, y - 56 - smokeY, 5 + smokeY * 0.25, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = bannerCol; ctx.fillRect(x - 34, y - 70, 14, 10);
+        ctx.strokeStyle = '#fef3c7'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x - 34, y - 72); ctx.lineTo(x - 34, y - 54); ctx.stroke();
+
+        if (ent.garrisonedIds.length > 0) {
+          ctx.fillStyle = '#ea580c'; ctx.strokeStyle = '#fef3c7'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(x + 33, y - 41, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px -apple-system, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('🔔' + ent.garrisonedIds.length, x + 33, y - 38);
+        }
+      }
+      else if (ent.type === 'house') {
+        ctx.fillStyle = '#e3d5bd'; ctx.fillRect(x - 20, y - 16, 40, 26);
+        ctx.fillStyle = '#b8a586'; ctx.fillRect(x + 4, y - 16, 16, 26);
+        ctx.strokeStyle = '#543216'; ctx.lineWidth = 2; ctx.strokeRect(x - 20, y - 16, 40, 26);
+        ctx.fillStyle = '#3b2414'; ctx.fillRect(x - 5, y - 2, 10, 12);
+        ctx.fillStyle = '#fde68a'; ctx.fillRect(x - 14, y - 9, 5, 5);
+        ctx.fillStyle = '#b37f27';
+        ctx.beginPath(); ctx.moveTo(x - 25, y - 15); ctx.lineTo(x, y - 36); ctx.lineTo(x + 25, y - 15); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#d9a441';
+        ctx.beginPath(); ctx.moveTo(x - 25, y - 15); ctx.lineTo(x, y - 36); ctx.lineTo(x, y - 15); ctx.closePath(); ctx.fill();
+      }
+      else if (ent.type === 'mill') {
+        ctx.fillStyle = '#dfd0b5';
+        ctx.beginPath(); ctx.moveTo(x - 18, y + 12); ctx.lineTo(x - 10, y - 34); ctx.lineTo(x + 10, y - 34); ctx.lineTo(x + 18, y + 12); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = roofDark; ctx.beginPath(); ctx.arc(x, y - 34, 11.5, Math.PI, 0); ctx.fill();
+        ctx.save(); ctx.translate(x, y - 30); ctx.rotate(state.time * 1.15);
+        ctx.strokeStyle = '#4a2b10'; ctx.lineWidth = 2.6;
+        for (let i = 0; i < 4; i++) {
+          ctx.rotate(Math.PI / 2);
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -26); ctx.stroke();
+          ctx.fillStyle = '#faf3e0'; ctx.fillRect(1, -25, 6.5, 18);
+        }
+        ctx.restore();
+      }
+      else if (ent.type === 'lumberCamp') {
+        ctx.fillStyle = proceduralTextures.woodPattern || '#7c4a1d';
+        ctx.fillRect(x - 23, y - 15, 46, 23);
+        ctx.fillStyle = '#a3662e';
+        ctx.beginPath(); ctx.moveTo(x - 27, y - 14); ctx.lineTo(x, y - 30); ctx.lineTo(x + 27, y - 14); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#5c3415'; ctx.strokeStyle = '#d9a773'; ctx.lineWidth = 1.2;
+        [[-14, 7], [-5, 7], [-9.5, 0]].forEach(([lx, ly]) => {
+          ctx.beginPath(); ctx.arc(x + lx, y + ly, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        });
+      }
+      else if (ent.type === 'miningCamp') {
+        ctx.fillStyle = '#6b7280'; ctx.beginPath(); ctx.arc(x, y + 7, 23, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#1f2937'; ctx.beginPath(); ctx.arc(x, y + 7, 12.5, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(x + 15, y + 8, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#9ca3af'; ctx.beginPath(); ctx.arc(x - 15, y + 8, 6, 0, Math.PI * 2); ctx.fill();
+      }
+      else if (ent.type === 'barracks') {
+        ctx.fillStyle = '#8b7e6d'; ctx.fillRect(x - 29, y - 20, 58, 34);
+        ctx.fillStyle = proceduralTextures.roofPattern || roofDark;
+        ctx.beginPath(); ctx.moveTo(x - 33, y - 19); ctx.lineTo(x, y - 40); ctx.lineTo(x + 33, y - 19); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = bannerCol; ctx.beginPath(); ctx.arc(x, y - 2, 8.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.8; ctx.stroke();
+      }
+      else if (ent.type === 'archeryRange') {
+        ctx.fillStyle = '#9e7a52'; ctx.fillRect(x - 27, y - 18, 31, 26);
+        ctx.fillStyle = roofDark;
+        ctx.beginPath(); ctx.moveTo(x - 30, y - 17); ctx.lineTo(x - 11.5, y - 31); ctx.lineTo(x + 7, y - 17); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fef2f2'; ctx.beginPath(); ctx.arc(x + 17, y - 2, 9.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(x + 17, y - 2, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fef2f2'; ctx.beginPath(); ctx.arc(x + 17, y - 2, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+      else if (ent.type === 'stable') {
+        ctx.fillStyle = '#7c4a1d'; ctx.fillRect(x - 29, y - 20, 41, 30);
+        ctx.fillStyle = roofDark;
+        ctx.beginPath(); ctx.moveTo(x - 33, y - 19); ctx.lineTo(x - 8.5, y - 36); ctx.lineTo(x + 16, y - 19); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#a67442'; ctx.lineWidth = 2.6; ctx.strokeRect(x + 12, y - 6, 18, 16);
+      }
+      else if (ent.type === 'siegeWorkshop') {
+        ctx.fillStyle = '#5c3a21'; ctx.fillRect(x - 31, y - 20, 54, 34);
+        ctx.fillStyle = roofDark; ctx.fillRect(x - 33, y - 27, 58, 9);
+        ctx.strokeStyle = '#d9a773'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(x + 10, y + 6); ctx.lineTo(x + 29, y - 35); ctx.moveTo(x + 29, y - 35); ctx.lineTo(x + 31, y - 12); ctx.stroke();
+        ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.arc(x - 10, y + 4, 8.5, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      if (ent.built && ent.hp < ent.maxHp * 0.5) {
+        const fFlicker = 6 + Math.sin(state.time * 16 + ent.id) * 3;
+        ctx.fillStyle = 'rgba(249, 115, 22, 0.85)';
+        ctx.beginPath(); ctx.arc(x - 8, y - 12, fFlicker, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.9)';
+        ctx.beginPath(); ctx.arc(x - 8, y - 10, fFlicker * 0.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      ctx.restore();
+      if (!ent.built) drawBuildBar(ent);
+    }
+
+    function drawBuildBar(ent) {
+      const bw = ent.radius * 1.7;
+      ctx.fillStyle = '#111';
+      ctx.fillRect(ent.x - bw / 2, ent.y + ent.radius * 0.58, bw, 6);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(ent.x - bw / 2, ent.y + ent.radius * 0.58, bw * ent.buildProgress, 6);
+    }
+
+    function drawUnitRealistic(ent) {
+      const isPlayer = ent.faction === 'player';
+      const tunic = isPlayer ? (UNIT_SPECS[ent.type]?.primaryColor || '#2563eb') : '#dc2626';
+      const speedMul = ent.type === 'cavalry' ? 12 : ent.category === 'siege' ? 5 : 9;
+      const bounce = ent.isMoving ? Math.abs(Math.sin(state.time * speedMul + ent.animPhase)) * 4.5 : 0;
+      const swing = (ent.state === 'gather' || ent.state === 'build' || ent.state === 'repair' || ent.state === 'attack')
+        ? Math.sin(state.time * 12 + ent.animPhase) * 0.35 : 0;
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(ent.x + 2, ent.y + 3, ent.radius * 0.92, ent.radius * 0.38, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(ent.x, ent.y - bounce);
+      ctx.scale(ent.facing, 1);
+
+      if (ent.category === 'siege') {
+        ctx.fillStyle = '#5c3415'; ctx.fillRect(-19, -20, 38, 16);
+        ctx.fillStyle = tunic; ctx.fillRect(-14, -18, 28, 10);
+        ctx.fillStyle = '#1f2937';
+        ctx.beginPath(); ctx.arc(-11, -3, 6, 0, Math.PI * 2); ctx.arc(11, -3, 6, 0, Math.PI * 2); ctx.fill();
+        if (ent.type === 'ram') { ctx.fillStyle = '#d6d3d1'; ctx.fillRect(-6, -12, 27, 6); }
+        else if (ent.type === 'catapult') {
+          ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.moveTo(-4, -14); ctx.lineTo(-14, -31 + swing * 12); ctx.stroke();
+        } else {
+          ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(0, -39); ctx.moveTo(-12, -28); ctx.lineTo(17, -35 + swing * 10); ctx.stroke();
+        }
+      } else if (ent.type === 'cavalry') {
+        ctx.fillStyle = '#6b3e23';
+        ctx.fillRect(-15, -14, 26, 11); ctx.fillRect(-13, -4, 4, 8); ctx.fillRect(6, -4, 4, 8); ctx.fillRect(8, -23, 6.5, 12.5);
+        ctx.fillStyle = tunic; ctx.fillRect(-10, -24, 6, 12); ctx.fillRect(-6, -26, 12, 14);
+        ctx.fillStyle = '#e5e7eb'; ctx.beginPath(); ctx.arc(0, -32, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(4, -20); ctx.lineTo(24, -26 + swing * 12); ctx.stroke();
+      } else {
+        ctx.fillStyle = '#292524'; ctx.fillRect(-5, -6, 4, 7); ctx.fillRect(1, -6, 4, 7);
+        ctx.fillStyle = tunic; ctx.fillRect(-7, -21, 14, 16);
+        ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(0, -27, 6, 0, Math.PI * 2); ctx.fill();
+        if (ent.type === 'villager') {
+          ctx.fillStyle = '#d97706'; ctx.fillRect(-8, -33, 16, 3.2);
+          ctx.strokeStyle = '#5c3818'; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(6, -15); ctx.lineTo(15, -24 + swing * 18); ctx.stroke();
+        } else if (ent.type === 'archer') {
+          ctx.fillStyle = isPlayer ? '#0369a1' : '#991b1b';
+          ctx.beginPath(); ctx.arc(0, -29, 6.2, Math.PI, 0); ctx.fill();
+          ctx.strokeStyle = '#92400e'; ctx.lineWidth = 2.3;
+          ctx.beginPath(); ctx.arc(9, -16, 8.5, -Math.PI * 0.45, Math.PI * 0.45); ctx.stroke();
+        } else if (ent.type === 'pikeman') {
+          ctx.fillStyle = isPlayer ? '#cbd5e1' : '#292524';
+          ctx.beginPath(); ctx.arc(0, -29, 6.4, Math.PI, 0); ctx.fill();
+          ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(5, -6); ctx.lineTo(19, -37 + swing * 14); ctx.stroke();
+        } else {
+          ctx.fillStyle = isPlayer ? '#e5e7eb' : '#292524';
+          ctx.beginPath(); ctx.arc(0, -29, 6.6, Math.PI, 0); ctx.fill();
+          ctx.fillStyle = isPlayer ? '#facc15' : '#7f1d1d';
+          ctx.fillRect(-11.5, -20, 7.5, 11.5);
+          ctx.strokeStyle = '#f1f5f9'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(7, -14); ctx.lineTo(17, -26 + swing * 18); ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      if (ent.type === 'villager' && ent.carryAmount > 0 && ent.carryType) {
+        const cap = UNIT_SPECS.villager.carryMax;
+        const ratio = Math.max(0, Math.min(1, ent.carryAmount / cap));
+        const barW = 28, barH = 5;
+        const bx = ent.x - barW / 2, by = ent.y - 44;
+        ctx.fillStyle = 'rgba(15, 10, 6, 0.85)'; ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+        ctx.fillStyle = RESOURCE_BAR_COLORS[ent.carryType] || '#facc15'; ctx.fillRect(bx, by, barW * ratio, barH);
+      }
+    }
+
+    function drawRallyFlag(b) {
+      if (!b.rallyPoint) return;
+      const rx = b.rallyPoint.x, ry = b.rallyPoint.y;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)'; ctx.lineWidth = 2; ctx.setLineDash([7, 6]);
+      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(rx, ry); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(rx, ry + 1); ctx.lineTo(rx, ry - 26); ctx.stroke();
+      ctx.fillStyle = '#ef4444'; ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(rx, ry - 26); ctx.lineTo(rx + 17, ry - 20); ctx.lineTo(rx, ry - 13); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    function renderMap() {
+      ctx.fillStyle = '#253d1c';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.save();
+      ctx.scale(state.zoom, state.zoom);
+      ctx.translate(-state.camX, -state.camY);
+
+      ctx.fillStyle = proceduralTextures.grassPattern || '#537c34';
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+      for (const p of state.terrainPatches) {
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      for (const g of state.grassTufts) {
+        ctx.fillStyle = g.tone; ctx.fillRect(g.x, g.y, g.size, 3);
+      }
+      for (const f of state.wildFlowers) {
+        ctx.fillStyle = f.color; ctx.beginPath(); ctx.arc(f.x, f.y, 1.8, 0, Math.PI * 2); ctx.fill();
+      }
+      for (const pb of state.pebbles) {
+        ctx.fillStyle = 'rgba(130, 125, 118, 0.55)';
+        ctx.beginPath(); ctx.ellipse(pb.x, pb.y, pb.rx, pb.ry, 0, 0, Math.PI * 2); ctx.fill();
+      }
+
+      ctx.strokeStyle = '#2a1d11'; ctx.lineWidth = 10; ctx.strokeRect(0, 0, WORLD_W, WORLD_H);
+
+      for (const e of state.entities) {
+        if (e.type === 'wall') drawWallConnections(e);
+      }
+
+      for (const id of state.selectedIds) {
+        const ent = getEntity(id);
+        if (ent && ent.kind === 'building' && ent.rallyPoint) drawRallyFlag(ent);
+      }
+
+      const drawables = [];
+      for (const n of state.nodes) drawables.push({ sortY: n.y, kind: 'node', ref: n });
+      for (const e of state.entities) {
+        if (e.state === 'garrisoned') continue;
+        drawables.push({ sortY: e.type === 'farm' ? e.y - 2000 : e.y, kind: 'ent', ref: e });
+      }
+      drawables.sort((a, b) => a.sortY - b.sortY);
+
+      for (const d of drawables) {
+        if (d.kind === 'node') drawResourceNode(d.ref);
+        else {
+          const ent = d.ref;
+          const isSel = state.selectedIds.includes(ent.id);
+          if (isSel) {
+            ctx.strokeStyle = ent.faction === 'player' ? '#4ade80' : '#f87171';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath(); ctx.ellipse(ent.x, ent.y + 2, ent.radius + 6, (ent.radius + 6) * 0.45, 0, 0, Math.PI * 2); ctx.stroke();
+          }
+          if (ent.kind === 'building') drawBuilding25D(ent);
+          else drawUnitRealistic(ent);
+
+          if (isSel || ent.hp < ent.maxHp) {
+            const bw = ent.kind === 'building' ? 54 : 28;
+            const by = ent.kind === 'building' ? ent.y - ent.radius * 1.65 : ent.y - 38;
+            ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(ent.x - bw / 2 - 1, by - 1, bw + 2, 6);
+            ctx.fillStyle = ent.faction === 'player' ? '#22c55e' : '#ef4444';
+            ctx.fillRect(ent.x - bw / 2, by, bw * Math.max(0, ent.hp / ent.maxHp), 4);
+          }
+        }
+      }
+
+      for (const p of state.projectiles) {
+        if (p.kind === 'boulder') {
+          ctx.fillStyle = '#52525b'; ctx.strokeStyle = '#fafaf9'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else {
+          const ang = Math.atan2(p.ty - p.y, p.tx - p.x);
+          ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(p.x - Math.cos(ang) * 8, p.y - Math.sin(ang) * 8); ctx.lineTo(p.x + Math.cos(ang) * 6, p.y + Math.sin(ang) * 6); ctx.stroke();
+        }
+      }
+
+      if (state.buildPlacementType) {
+        const spec = BUILDING_SPECS[state.buildPlacementType];
+        const gx = state.pointerWorld.x, gy = state.pointerWorld.y;
+        const ok = isValidBuildSpot(state.buildPlacementType, gx, gy, 'player');
+        ctx.save();
+        ctx.translate(gx, gy);
+        if (state.buildPlacementType === 'wall') ctx.rotate(state.wallPlacementAngle * Math.PI / 180);
+        ctx.fillStyle = ok ? 'rgba(74, 222, 128, 0.35)' : 'rgba(248, 113, 113, 0.45)';
+        ctx.strokeStyle = ok ? '#4ade80' : '#f87171';
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(-spec.radius, -spec.radius, spec.radius * 2, spec.radius * 2);
+        ctx.strokeRect(-spec.radius, -spec.radius, spec.radius * 2, spec.radius * 2);
+        ctx.restore();
+      }
+
+      for (const fx of state.effects) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, fx.alpha);
+        if (fx.kind === 'ring') {
+          ctx.strokeStyle = fx.color; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.ellipse(fx.x, fx.y, fx.r, fx.r * 0.52, 0, 0, Math.PI * 2); ctx.stroke();
+        } else if (fx.kind === 'text') {
+          ctx.fillStyle = '#000'; ctx.font = 'bold 14px -apple-system, sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(fx.text, fx.x + 1, fx.y + 1);
+          ctx.fillStyle = fx.color; ctx.fillText(fx.text, fx.x, fx.y);
+        } else if (fx.kind === 'spark') {
+          ctx.fillStyle = fx.color; ctx.fillRect(fx.x - 1.5, fx.y - 1.5, 3, 3);
+        } else if (fx.kind === 'dust') {
+          ctx.fillStyle = '#d6c7a9'; ctx.beginPath(); ctx.arc(fx.x, fx.y, fx.r, 0, Math.PI * 2); ctx.fill();
+        } else {
+          ctx.strokeStyle = fx.color; ctx.lineWidth = 3;
+          ctx.translate(fx.x, fx.y); ctx.rotate(fx.ang);
+          ctx.beginPath(); ctx.moveTo(-10, -10); ctx.lineTo(10, 10); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+      for (const c of state.clouds) {
+        ctx.beginPath(); ctx.ellipse(c.x, c.y, c.rx, c.ry, 0, 0, Math.PI * 2); ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function renderMinimap() {
+      const mw = minimapCanvas.width, mh = minimapCanvas.height;
+      const sx = mw / WORLD_W, sy = mh / WORLD_H;
+      mCtx.fillStyle = '#2f5422'; mCtx.fillRect(0, 0, mw, mh);
+
+      for (const n of state.nodes) {
+        if (n.isFarm) continue;
+        mCtx.fillStyle = n.type === 'wood' ? '#14532d' : n.type === 'food' ? '#ef4444' : n.type === 'gold' ? '#facc15' : '#9ca3af';
+        mCtx.fillRect(n.x * sx - 1.5, n.y * sy - 1.5, 3, 3);
+      }
+      for (const e of state.entities) {
+        if (e.state === 'garrisoned') continue;
+        mCtx.fillStyle = e.faction === 'player' ? '#60a5fa' : '#f87171';
+        const sz = e.kind === 'building' ? 5.5 : 3;
+        mCtx.fillRect(e.x * sx - sz / 2, e.y * sy - sz / 2, sz, sz);
+      }
+      mCtx.strokeStyle = '#ffffff'; mCtx.lineWidth = 1.2;
+      mCtx.strokeRect(state.camX * sx, state.camY * sy, (canvas.width / state.zoom) * sx, (canvas.height / state.zoom) * sy);
+    }
+
+    function refreshUI() {
+      document.getElementById('hud-food').textContent = Math.floor(state.resources.food);
+      document.getElementById('hud-wood').textContent = Math.floor(state.resources.wood);
+      document.getElementById('hud-gold').textContent = Math.floor(state.resources.gold);
+      document.getElementById('hud-stone').textContent = Math.floor(state.resources.stone);
+      const pop = getPopStats('player');
+      document.getElementById('hud-pop').textContent = `${pop.cur}/${pop.cap}`;
+
+      const topBell = document.getElementById('top-bell-btn');
+      if (topBell) topBell.classList.toggle('active', state.garrisonActive);
+
+      const cats = ['villager', 'infantry', 'archer', 'cavalry', 'siege'];
+      for (const c of cats) {
+        const list = state.entities.filter(e => e.faction === 'player' && e.kind === 'unit' && e.category === c && e.state !== 'garrisoned');
+        document.getElementById('count-' + c).textContent = list.length;
+        document.getElementById('qs-' + c).classList.toggle('selected-group', state.activeQuickGroup === c);
+      }
+
+      const idleV = state.entities.filter(e => e.faction === 'player' && e.type === 'villager' && e.state === 'idle').length;
+      const idleBadge = document.getElementById('idle-villager-badge');
+      idleBadge.textContent = idleV;
+      idleBadge.classList.toggle('visible', idleV > 0);
+
+      const selTitle = document.getElementById('sel-title');
+      const selSub = document.getElementById('sel-sub');
+      const progWrap = document.getElementById('sel-prog-wrap');
+      const progFill = document.getElementById('sel-prog-fill');
+      const actionsRow = document.getElementById('actions-row');
+      const scrollInd = document.getElementById('scroll-indicator');
+      const deselectFab = document.getElementById('deselect-fab');
+      const rotateFab = document.getElementById('rotate-wall-fab');
+
+      const selected = state.selectedIds.map(getEntity).filter(Boolean);
+      progWrap.style.display = 'none';
+      actionsRow.classList.remove('build-scroll-grid');
+      scrollInd.classList.remove('visible');
+
+      deselectFab.classList.toggle('visible', selected.length > 0 || state.buildPlacementType !== null || state.rallyModeBuildingIds.length > 0);
+      rotateFab.classList.toggle('visible', state.buildPlacementType === 'wall');
+      if (state.buildPlacementType === 'wall') rotateFab.textContent = `↻ ${state.wallPlacementAngle}°`;
+
+      if (selected.length === 0) {
+        selTitle.textContent = 'Nessuna selezione';
+        selSub.textContent = 'Usa i pulsanti sotto';
+        actionsRow.innerHTML = `<span style="color:#c2b294; font-size:0.7rem;">Seleziona un gruppo in basso o tocca unità/edifici sulla mappa.</span>`;
+        return;
+      }
+
+      if (selected.length > 1) {
+        selTitle.textContent = `Gruppo (${selected.length})`;
+        selSub.textContent = selected[0].kind === 'building' ? 'Edifici selezionati' : 'Tocca mappa';
+      } else {
+        const ent = selected[0];
+        selTitle.textContent = `${ent.name}`;
+        if (ent.kind === 'building' && ent.queue.length > 0) {
+          const cur = ent.queue[0];
+          const pct = Math.min(100, Math.round(((cur.total - cur.left) / cur.total) * 100));
+          selSub.textContent = `${UNIT_SPECS[cur.type].name} (${ent.queue.length})`;
+          progWrap.style.display = 'block';
+          progFill.style.width = pct + '%';
+        } else if (ent.type === 'villager' && ent.carryAmount > 0) {
+          selSub.textContent = `${Math.floor(ent.carryAmount)}/${UNIT_SPECS.villager.carryMax} ${RESOURCE_LABELS[ent.carryType]}`;
+        } else if (ent.type === 'townCenter' && ent.garrisonedIds.length > 0) {
+          selSub.textContent = `${ent.garrisonedIds.length} Villici dentro`;
+        } else {
+          selSub.textContent = `${Math.ceil(ent.hp)}/${ent.maxHp} HP`;
+        }
+      }
+
+      const lead = selected[0];
+      if (lead.faction !== 'player') {
+        actionsRow.innerHTML = `<span style="color:#fca5a5; font-size:0.7rem;">Nemico · Seleziona truppe per attaccare.</span>`;
+        return;
+      }
+
+      const repairCount = (lead.kind === 'building')
+        ? state.entities.filter(e => e.faction === 'player' && e.type === 'villager' && e.state === 'repair' && e.targetEntityId === lead.id).length
+        : 0;
+
+      const repairBtnHtml = (lead.kind === 'building' && lead.built && lead.hp < lead.maxHp)
+        ? `<button class="cmd-btn inline-cmd repair-btn" onclick="callRepairVillager()">
+             <div class="cmd-name">🔧 Ripara</div>
+             <div class="cmd-cost">${repairCount > 0 ? repairCount + ' assegn.' : '+1 Villico'}</div>
+           </button>`
+        : '';
+
+      const rallyBtnHtml = (lead.kind === 'building' && lead.built && BUILDING_SPECS[lead.type].canRally)
+        ? `<button class="cmd-btn inline-cmd ${state.rallyModeBuildingIds.length > 0 ? 'rally-active' : ''}" onclick="startRallyMode()">
+             <div class="cmd-name">🚩 Raduno</div>
+             <div class="cmd-cost">${selected.length > 1 ? `Tutti (${selected.length})` : (lead.rallyPoint ? 'Attivo' : 'Imposta')}</div>
+           </button>`
+        : '';
+
+      if (lead.type === 'townCenter' && lead.built) {
+        actionsRow.innerHTML = `
+          <button class="cmd-btn inline-cmd" onclick="trainUnit('villager')">
+            <div class="cmd-name">🧑‍🌾 Villico</div>
+            <div class="cmd-cost">50C</div>
+          </button>
+          <button class="cmd-btn inline-cmd ${state.garrisonActive ? 'bell-active' : ''}" onclick="toggleGarrisonBell()">
+            <div class="cmd-name">🔔 ${state.garrisonActive ? 'Esci' : 'Campana'}</div>
+            <div class="cmd-cost">${state.garrisonActive ? lead.garrisonedIds.length + ' dentro' : 'Rifugio'}</div>
+          </button>
+          ${rallyBtnHtml}
+          ${repairBtnHtml}
+        `;
+      } else if (lead.type === 'barracks' && lead.built) {
+        actionsRow.innerHTML = `
+          <button class="cmd-btn inline-cmd" onclick="trainUnit('pikeman')">
+            <div class="cmd-name">🔱 Picchiere</div>
+            <div class="cmd-cost">45C·25L</div>
+          </button>
+          <button class="cmd-btn inline-cmd" onclick="trainUnit('swordsman')">
+            <div class="cmd-name">🛡️ Spada/Sc.</div>
+            <div class="cmd-cost">60C·25O</div>
+          </button>
+          ${rallyBtnHtml}
+          ${repairBtnHtml}
+        `;
+      } else if (lead.type === 'archeryRange' && lead.built) {
+        actionsRow.innerHTML = `
+          <button class="cmd-btn inline-cmd" onclick="trainUnit('archer')">
+            <div class="cmd-name">🏹 Arciere</div>
+            <div class="cmd-cost">40C·45L</div>
+          </button>
+          ${rallyBtnHtml}
+          ${repairBtnHtml}
+        `;
+      } else if (lead.type === 'stable' && lead.built) {
+        actionsRow.innerHTML = `
+          <button class="cmd-btn inline-cmd" onclick="trainUnit('cavalry')">
+            <div class="cmd-name">🐎 Cavalleria</div>
+            <div class="cmd-cost">80C·40O</div>
+          </button>
+          ${rallyBtnHtml}
+          ${repairBtnHtml}
+        `;
+      } else if (lead.type === 'siegeWorkshop' && lead.built) {
+        actionsRow.innerHTML = `
+          <button class="cmd-btn inline-cmd" onclick="trainUnit('ram')">
+            <div class="cmd-name">🪵 Ariete</div>
+            <div class="cmd-cost">140L·60O</div>
+          </button>
+          <button class="cmd-btn inline-cmd" onclick="trainUnit('catapult')">
+            <div class="cmd-name">🪨 Catapulta</div>
+            <div class="cmd-cost">150L·90O</div>
+          </button>
+          <button class="cmd-btn inline-cmd" onclick="trainUnit('trebuchet')">
+            <div class="cmd-name">🏗️ Trabucco</div>
+            <div class="cmd-cost">180L·140O·40P</div>
+          </button>
+          ${rallyBtnHtml}
+          ${repairBtnHtml}
+        `;
+      } else if (lead.type === 'wall' && lead.built) {
+        actionsRow.innerHTML = `
+          ${!lead.isGate ? `
+            <button class="cmd-btn inline-cmd gate-btn" onclick="convertSelectedWallToGate()">
+              <div class="cmd-name">🚪 Porta</div>
+              <div class="cmd-cost">15L</div>
+            </button>` : ''}
+          ${lead.tier === 'wood' ? `
+            <button class="cmd-btn inline-cmd" onclick="upgradeSelectedWall()">
+              <div class="cmd-name">🧱 Pietra</div>
+              <div class="cmd-cost">35P</div>
+            </button>` : ''}
+          ${repairBtnHtml}
+        `;
+      } else if (lead.type === 'tower' && lead.built) {
+        actionsRow.innerHTML = `
+          ${lead.tier === 'wood' ? `
+            <button class="cmd-btn inline-cmd" onclick="upgradeSelectedTower()">
+              <div class="cmd-name">🗼 Pietra</div>
+              <div class="cmd-cost">65P</div>
+            </button>` : ''}
+          ${repairBtnHtml}
+        `;
+      } else if (lead.kind === 'building' && lead.built && repairBtnHtml) {
+        actionsRow.innerHTML = repairBtnHtml;
+      } else if (selected.some(e => e.type === 'villager')) {
+        actionsRow.classList.add('build-scroll-grid');
+        scrollInd.classList.add('visible');
+        actionsRow.innerHTML = `
+          <button class="cmd-btn grid-cmd ${state.buildPlacementType === 'house' ? 'active-mode' : ''}" onclick="startBuildMode('house')">
+            <div class="cmd-ico">🏠</div><div class="cmd-label">Casa</div><div class="cmd-cost">30L</div>
+          </button>
+          <button class="cmd-btn grid-cmd ${state.buildPlacementType === 'mill' ? 'active-mode' : ''}" onclick="startBuildMode('mill')">
+            <div class="cmd-ico">🌾</div><div class="cmd-label">Mulino</div><div class="cmd-cost">65L</div>
+          </button>
+          <button class="cmd-btn grid-cmd ${state.buildPlacementType === 'farm' ? 'active-mode' : ''}" onclick="startBuildMode('farm')">
+            <div class="cmd-ico">🌻</div><div class="cmd-label">Fattoria</div><div class="cmd-cost">40L</div>
+          </button>
+          <button class="cmd-btn grid-cmd ${state.buildPlacementType === 'lumberCamp' ? 'active-mode' : ''}" onclick="startBuildMode('lumberCamp')">
+            <div class="cmd-ico">🪵</div><div class="cmd-label">Legna</div><div class="cmd-cost">60L</div>
+          </button>
+          <button class="cmd-btn grid-cmd ${state.buildPlacementType === 'miningCamp' ? 'active-mode' : ''}" onclick="startBuildMode('miningCamp')">
+            <div class="cmd-ico">⛏️</div><div class="cmd-label">Miniera</div><div class="cmd-cost">70L</div>
+          </button>
+          <button class="cmd-btn grid-cmd ${state.buildPlacementType === 'wall' ? 'active-mode' : ''}" onclick="startBuildMode('wall')">
+            <div class="cmd-ico">🧱</div><div class="cmd-label">Mura</div><div class="cmd-cost">20L</div>
+          </button>
+          <button class="cmd-btn grid-cmd ${state.buildPlacementType === 'tower' ? 'active-mode' : ''}" onclick="startBuildMode('tower')">
+            <div class="cmd-ico">🗼</div><div class="cmd-label">Torre</div><div class="cmd-cost">55L</div>
+          </button>
+          <button class="cmd-btn grid-cmd ${state.buildPlacementType === 'barracks' ? 'active-mode' : ''}" onclick="startBuildMode('barracks')">
+            <div class="cmd-ico">🛡️</div><div class="cmd-label">Caserma</div><div class="cmd-cost">90L</div>
+          </button>
+          <button class="cmd-btn grid-cmd ${state.buildPlacementType === 'archeryRange' ? 'active-mode' : ''}" onclick="startBuildMode('archeryRange')">
+            <div class="cmd-ico">🏹</div><div class="cmd-label">Arcieri</div><div class="cmd-cost">95L</div>
+          </button>
+          <button class="cmd-btn grid-cmd ${state.buildPlacementType === 'stable' ? 'active-mode' : ''}" onclick="startBuildMode('stable')">
+            <div class="cmd-ico">🐎</div><div class="cmd-label">Scuderia</div><div class="cmd-cost">110L·20O</div>
+          </button>
+          <button class="cmd-btn grid-cmd ${state.buildPlacementType === 'siegeWorkshop' ? 'active-mode' : ''}" onclick="startBuildMode('siegeWorkshop')">
+            <div class="cmd-ico">⚙️</div><div class="cmd-label">Assedio</div><div class="cmd-cost">140L·60O</div>
+          </button>
+        `;
+      } else {
+        actionsRow.innerHTML = `<span style="color:#d6c5a5; font-size:0.7rem;">Tocca il terreno per muovere o un nemico per attaccare.</span>`;
+      }
+    }
+
+    let uiAccum = 0;
+    function loop(ts) {
+      try {
+        if (!state.lastTs) state.lastTs = ts;
+        const dt = Math.min(0.05, Math.max(0, (ts - state.lastTs) / 1000));
+        state.lastTs = ts;
+
+        updateGame(dt);
+        renderMap();
+        renderMinimap();
+
+        uiAccum += dt;
+        if (uiAccum >= 0.25) {
+          uiAccum = 0;
+          refreshUI();
+        }
+      } catch (_err) {}
+      requestAnimationFrame(loop);
+    }
+
+    function boot() {
+      try {
+        initMatch();
+      } catch (err) {
+        const el = document.getElementById('banner-toast');
+        if (el) {
+          el.textContent = 'Errore avvio: ' + (err && err.message ? err.message : err);
+          el.classList.add('show');
+        }
+      }
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('resize', resizeView);
+    window.addEventListener('orientationchange', () => setTimeout(resizeView, 120));
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', boot);
+    } else {
+      boot();
+    }
   </script>
-  <!-- Incolla qui il blocco <script> del tuo file originale o usa direttamente il file salvato su GitHub -->
 </body>
 </html>
