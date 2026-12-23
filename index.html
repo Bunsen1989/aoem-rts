@@ -926,6 +926,7 @@
       townCenter: { src: 'towncenter.png', playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false },
       house:      { src: 'house.png', playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false },
       mill:       { src: 'mill.png', playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false },
+      towerWood:  { src: 'towerwood.png', playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false },
       towerStone: { src: 'towerstone.png', playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false }
     };
 
@@ -940,12 +941,13 @@
       const loadedCount = entries.filter(e => e.loaded).length;
       const customCount = entries.filter(e => e.loaded && e.custom).length;
 
-      if (loadedCount === entries.length) {
+      const total = entries.length;
+      if (loadedCount === total) {
         dot.classList.add('sprites-ok');
-        txt.textContent = customCount > 0 ? `Sprite: PNG (${customCount} locali)` : 'Sprite: PNG (4/4)';
+        txt.textContent = customCount > 0 ? `Sprite: PNG (${customCount} locali)` : `Sprite: PNG (${total}/${total})`;
       } else if (loadedCount > 0) {
         dot.classList.add('sprites-ok');
-        txt.textContent = `Sprite: Parziali (${loadedCount}/4) + 2.5D`;
+        txt.textContent = `Sprite: Parziali (${loadedCount}/${total}) + 2.5D`;
       } else {
         dot.classList.remove('sprites-ok');
         txt.textContent = 'Sprite: Fallback 2.5D';
@@ -1107,6 +1109,7 @@
         if (lower.includes('town') || lower.includes('centro') || lower.includes('tc')) matchedKey = 'townCenter';
         else if (lower.includes('house') || lower.includes('casa')) matchedKey = 'house';
         else if (lower.includes('mill') || lower.includes('mulino')) matchedKey = 'mill';
+        else if (lower.includes('towerwood') || lower.includes('torre-legno') || lower.includes('torre_legno') || lower.includes('outpost') || (lower.includes('tower') && lower.includes('wood'))) matchedKey = 'towerWood';
         else if (lower.includes('tower') || lower.includes('torre')) matchedKey = 'towerStone';
 
         const url = URL.createObjectURL(file);
@@ -1131,7 +1134,7 @@
       if (ent.type === 'townCenter') key = 'townCenter';
       else if (ent.type === 'house') key = 'house';
       else if (ent.type === 'mill') key = 'mill';
-      else if (ent.type === 'tower' && ent.tier === 'stone') key = 'towerStone';
+      else if (ent.type === 'tower') key = ent.tier === 'stone' ? 'towerStone' : 'towerWood';
       if (!key) return null;
 
       const asset = buildingSpriteAssets[key];
@@ -2766,15 +2769,24 @@
       const sprite = getBuildingSprite(ent);
       if (sprite) {
         try {
-          const drawCfg = ent.type === 'townCenter'
-            ? { w: 196, h: 196, ox: -98, oy: -124 }
-            : ent.type === 'house'
-              ? { w: 112, h: 112, ox: -56, oy: -74 }
-              : ent.type === 'mill'
-                ? { w: 138, h: 138, ox: -69, oy: -96 }
-                : { w: 108, h: 146, ox: -54, oy: -116 };
+          let drawW, drawH, ox, oy;
+          if (ent.type === 'townCenter') {
+            drawW = 196; drawH = 196; ox = -98; oy = -124;
+          } else if (ent.type === 'house') {
+            drawW = 112; drawH = 112; ox = -56; oy = -74;
+          } else if (ent.type === 'mill') {
+            drawW = 138; drawH = 138; ox = -69; oy = -96;
+          } else {
+            const nw = sprite.naturalWidth || sprite.width || 1;
+            const nh = sprite.naturalHeight || sprite.height || 1;
+            const aspect = nh / nw;
+            drawW = 116;
+            drawH = drawW * aspect;
+            ox = -drawW / 2;
+            oy = -drawH * 0.80;
+          }
 
-          ctx.drawImage(sprite, x + drawCfg.ox, y + drawCfg.oy, drawCfg.w, drawCfg.h);
+          ctx.drawImage(sprite, x + ox, y + oy, drawW, drawH);
 
           if (ent.type === 'townCenter') {
             const smokeY = ((state.time * 18) % 24);
