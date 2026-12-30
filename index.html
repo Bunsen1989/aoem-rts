@@ -766,15 +766,6 @@
   </div>
 
   <script>
-    /**
-     * AOEM v0.0.0.8 - Mobile 2.5D Medieval RTS (Fault-Tolerant Edition)
-     * - Safe initialization even if DOMContentLoaded / load has already fired.
-     * - On-screen diagnostic toast for unexpected JS errors.
-     * - Never crashes if external/local sprites are missing or blocked by CORS.
-     * - Safe offscreen procedural 2.5D textures and fallback building renderer.
-     * - Optional local PNG sprite loader to test custom sprites anytime.
-     */
-
     window.addEventListener('error', (ev) => {
       const el = document.getElementById('banner-toast');
       if (el) {
@@ -923,11 +914,18 @@
     /* --- FAULT-TOLERANT SPRITE SYSTEM + PROCEDURAL FALLBACK --- */
     const proceduralTextures = {};
     const buildingSpriteAssets = {
-      townCenter: { src: 'towncenter.png', playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false },
-      house:      { src: 'house.png', playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false },
-      mill:       { src: 'mill.png', playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false },
-      towerWood:  { src: 'towerwood.png', playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false },
-      towerStone: { src: 'towerstone.png', playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false }
+      townCenter:    { src: 'towncenter.png', playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false },
+      house:         { src: 'house.png',      playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false },
+      mill:          { src: 'mill.png',       playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false },
+      towerWood:     { src: 'towerwood.png',  playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false },
+      towerStone:    { src: 'towerstone.png', playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false },
+      archeryRange:  { src: 'archers.png',    playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false },
+      farm:          { src: 'farm.png',       playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false },
+      lumberCamp:    { src: 'lumber.png',     playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false },
+      miningCamp:    { src: 'mine.png',       playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false },
+      barracks:      { src: 'barracks.png',   playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false },
+      siegeWorkshop: { src: 'siege.png',      playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false },
+      stable:        { src: 'stable.png',     playerClean: null, enemyClean: null, loaded: false, failed: false, custom: false }
     };
 
     let spriteLoadStarted = false;
@@ -1109,6 +1107,13 @@
         if (lower.includes('town') || lower.includes('centro') || lower.includes('tc')) matchedKey = 'townCenter';
         else if (lower.includes('house') || lower.includes('casa')) matchedKey = 'house';
         else if (lower.includes('mill') || lower.includes('mulino')) matchedKey = 'mill';
+        else if (lower.includes('arch') || lower.includes('tiro')) matchedKey = 'archeryRange';
+        else if (lower.includes('farm') || lower.includes('fattor')) matchedKey = 'farm';
+        else if (lower.includes('lumber') || lower.includes('legna') || lower.includes('falegnam')) matchedKey = 'lumberCamp';
+        else if (lower.includes('mine') || lower.includes('minier')) matchedKey = 'miningCamp';
+        else if (lower.includes('barrack') || lower.includes('caserm')) matchedKey = 'barracks';
+        else if (lower.includes('siege') || lower.includes('assed')) matchedKey = 'siegeWorkshop';
+        else if (lower.includes('stable') || lower.includes('scuder')) matchedKey = 'stable';
         else if (lower.includes('towerwood') || lower.includes('torre-legno') || lower.includes('torre_legno') || lower.includes('outpost') || (lower.includes('tower') && lower.includes('wood'))) matchedKey = 'towerWood';
         else if (lower.includes('tower') || lower.includes('torre')) matchedKey = 'towerStone';
 
@@ -1134,6 +1139,13 @@
       if (ent.type === 'townCenter') key = 'townCenter';
       else if (ent.type === 'house') key = 'house';
       else if (ent.type === 'mill') key = 'mill';
+      else if (ent.type === 'archeryRange') key = 'archeryRange';
+      else if (ent.type === 'farm') key = 'farm';
+      else if (ent.type === 'lumberCamp') key = 'lumberCamp';
+      else if (ent.type === 'miningCamp') key = 'miningCamp';
+      else if (ent.type === 'barracks') key = 'barracks';
+      else if (ent.type === 'siegeWorkshop') key = 'siegeWorkshop';
+      else if (ent.type === 'stable') key = 'stable';
       else if (ent.type === 'tower') key = ent.tier === 'stone' ? 'towerStone' : 'towerWood';
       if (!key) return null;
 
@@ -2342,7 +2354,6 @@
             u.state = 'attack';
             u.targetEntityId = primaryTarget.id;
           }
-          // Le macchine d'assedio preferiscono edifici difensivi o produttivi, altrimenti il Centro Cittadino
           const siegeBuildings = state.entities.filter(
             e => e.faction === 'player' && e.kind === 'building' && e.hp > 0
           ).sort((a, b) => Math.hypot(a.x - avgX, a.y - avgY) - Math.hypot(b.x - avgX, b.y - avgY));
@@ -2608,7 +2619,6 @@
         }
       }
 
-      // Collisione unità vs edifici (esclude fattorie e porte alleate aperte)
       const solidBuildings = state.entities.filter(e => e.kind === 'building' && e.type !== 'farm');
       for (const u of units) {
         for (const b of solidBuildings) {
@@ -2776,14 +2786,26 @@
             drawW = 112; drawH = 112; ox = -56; oy = -74;
           } else if (ent.type === 'mill') {
             drawW = 138; drawH = 138; ox = -69; oy = -96;
+          } else if (ent.type === 'farm') {
+            drawW = 118; drawH = 82; ox = -59; oy = -41;
+          } else if (ent.type === 'siegeWorkshop') {
+            drawW = 152; drawH = 132; ox = -76; oy = -88;
+          } else if (ent.type === 'stable' || ent.type === 'barracks' || ent.type === 'archeryRange') {
+            const nw = sprite.naturalWidth || sprite.width || 1;
+            const nh = sprite.naturalHeight || sprite.height || 1;
+            const aspect = nh / nw;
+            drawW = 144;
+            drawH = drawW * aspect;
+            ox = -drawW / 2;
+            oy = -drawH * 0.72;
           } else {
             const nw = sprite.naturalWidth || sprite.width || 1;
             const nh = sprite.naturalHeight || sprite.height || 1;
             const aspect = nh / nw;
-            drawW = 116;
+            drawW = 118;
             drawH = drawW * aspect;
             ox = -drawW / 2;
-            oy = -drawH * 0.80;
+            oy = -drawH * 0.78;
           }
 
           ctx.drawImage(sprite, x + ox, y + oy, drawW, drawH);
