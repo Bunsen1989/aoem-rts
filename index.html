@@ -2779,34 +2779,41 @@
       const sprite = getBuildingSprite(ent);
       if (sprite) {
         try {
-          let drawW, drawH, ox, oy;
+          const nw = sprite.naturalWidth || sprite.width || 1;
+          const nh = sprite.naturalHeight || sprite.height || 1;
+          const aspect = nh / nw;
+
+          let drawW, ox, oy;
           if (ent.type === 'townCenter') {
-            drawW = 196; drawH = 196; ox = -98; oy = -124;
+            drawW = 196;
+            ox = -drawW / 2;
+            oy = -124;
           } else if (ent.type === 'house') {
-            drawW = 112; drawH = 112; ox = -56; oy = -74;
+            drawW = 112;
+            ox = -drawW / 2;
+            oy = -74;
           } else if (ent.type === 'mill') {
-            drawW = 138; drawH = 138; ox = -69; oy = -96;
+            drawW = 138;
+            ox = -drawW / 2;
+            oy = -96;
           } else if (ent.type === 'farm') {
-            drawW = 118; drawH = 82; ox = -59; oy = -41;
+            drawW = 132;
+            ox = -drawW / 2;
+            oy = -drawW * aspect * 0.58;
           } else if (ent.type === 'siegeWorkshop') {
-            drawW = 152; drawH = 132; ox = -76; oy = -88;
+            drawW = 152;
+            ox = -drawW / 2;
+            oy = -drawW * aspect * 0.72;
           } else if (ent.type === 'stable' || ent.type === 'barracks' || ent.type === 'archeryRange') {
-            const nw = sprite.naturalWidth || sprite.width || 1;
-            const nh = sprite.naturalHeight || sprite.height || 1;
-            const aspect = nh / nw;
             drawW = 144;
-            drawH = drawW * aspect;
             ox = -drawW / 2;
-            oy = -drawH * 0.72;
+            oy = -drawW * aspect * 0.72;
           } else {
-            const nw = sprite.naturalWidth || sprite.width || 1;
-            const nh = sprite.naturalHeight || sprite.height || 1;
-            const aspect = nh / nw;
             drawW = 118;
-            drawH = drawW * aspect;
             ox = -drawW / 2;
-            oy = -drawH * 0.78;
+            oy = -drawW * aspect * 0.78;
           }
+          const drawH = drawW * aspect;
 
           ctx.drawImage(sprite, x + ox, y + oy, drawW, drawH);
 
